@@ -77,7 +77,7 @@ const fontes = Promise.race([
 
 // ---------- configurador (estado da escolha) ----------
 const NOMES = {
-  modelo: { solitario: 'Solitário 4 garras', seis: 'Solitário 6 garras', halo: 'Halo', meia: 'Meia aliança', aparador: 'Solitário com aparador' },
+  modelo: { solitario: 'Solitário 4 garras', seis: 'Solitário 6 garras', meia: 'Meia aliança', aparador: 'Solitário com aparador' },
   metal: { branco: 'ouro branco 18k', amarelo: 'ouro amarelo 18k', rose: 'ouro rosé 18k' },
   pedra: { diamante: 'diamante', esmeralda: 'esmeralda', safira: 'safira', rubi: 'rubi', aguamarinha: 'água-marinha', ametista: 'ametista', morganita: 'morganita' },
   lapidacao: { redonda: 'redonda', oval: 'oval', princesa: 'princesa' },
@@ -169,7 +169,7 @@ function estadoJornada(p) {
     x: cel ? 0 : chaves(pS, [[0.1, 1.25], [0.3, 1.05], [0.66, 1.0], [0.76, 0.35]]),
     y: cel ? yCel : chaves(pS, [[0.66, 0.05], [0.76, 0.12]]),
     escala: cel ? chaves(pS, [[0.1, escB], [0.3, escB * 1.25], [0.7, escB * 1.25], [0.8, escP]]) : chaves(pS, [[0.1, 1.0], [0.3, 1.18], [0.68, 1.18], [0.8, 1.42]]),
-    anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 1,
+    anel: 0, abre: 1, meia: 0, apar: 0, seis: 0, luzParede: 1,
     ...CS_IDEAL,
   };
   return e;
@@ -226,7 +226,7 @@ function estadoCs() {
   const H = pedra.meiaAltura(), W = pedra.meiaLargura();
   const c = CS[Math.max(0, passoCs)], v = csValor[c];
   const e = {
-    desbaste: 1, facet: 57, polish: 1, anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 0.55,
+    desbaste: 1, facet: 57, polish: 1, anel: 0, abre: 1, meia: 0, apar: 0, seis: 0, luzParede: 0.55,
     x: cel ? 0 : W * 0.3, y: cel ? H * (1 - 2 * 0.36) : 0.05,
     escala: cel ? Math.min(1.0, (0.28 * 2 * H) / 2.05) : 1.08,
     inclina: 1.0, giroVel: 0.04,
@@ -248,7 +248,7 @@ function estadoEngaste(pe) {
   const de = { x: cel ? 0 : W * 0.3, y: cel ? H * (1 - 2 * 0.36) : 0.05, escala: cel ? Math.min(1.0, (0.28 * 2 * H) / 2.05) : 1.08, inclina: 1.0 };
   const s = suave(faixa(pe, 0, 0.35));
   return {
-    desbaste: 1, facet: 57, polish: 1, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    desbaste: 1, facet: 57, polish: 1, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
     x: de.x + (A.x - de.x) * s, y: de.y + (A.y - de.y) * s, escala: de.escala + (A.escala - de.escala) * s,
     inclina: de.inclina + (0.3 - de.inclina) * s, giroVel: 0.05 + 0.09 * s,
     anel: faixa(pe, 0.08, 0.42), abre: 1 - faixa(pe, 0.48, 0.82), luzParede: 0.55,
@@ -264,16 +264,16 @@ function textoEngaste(pe) {
 
 function estadoColecao(pc) {
   const A = poseAnel(pedra, { cel: [0.44, 0.38] });
-  const halo = chaves(pc, [[0.28, 0], [0.38, 1], [0.6, 1], [0.7, 0]]);
+  const meia = chaves(pc, [[0.28, 0], [0.38, 1], [0.6, 1], [0.7, 0]]);
   const apar = chaves(pc, [[0.62, 0], [0.74, 1]]);
   return {
-    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo, meia: 0, seis: 0, apar, luzParede: 0.6, ...CS_IDEAL,
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, meia, seis: 0, apar, luzParede: 0.6, ...CS_IDEAL,
     x: A.x, y: A.y, escala: A.escala,
     inclina: 0.3 + 0.12 * apar, giroVel: 0.16,
   };
 }
 // modelo escolhido -> peças do anel ligadas
-const pecasDo = (m) => ({ halo: +(m === 'halo'), meia: +(m === 'meia'), apar: +(m === 'aparador'), seis: +(m === 'seis') });
+const pecasDo = (m) => ({ meia: +(m === 'meia'), apar: +(m === 'aparador'), seis: +(m === 'seis') });
 function estadoMonte() {
   const A = poseAnel(pedra, { lado: 0.32, escalaMax: 0.6, alturaUtil: 0.82, cel: [0.235, 0.3] });
   const p = pecasDo(escolha.modelo);
@@ -365,7 +365,7 @@ function fases(po) {
 function estadoOficio(po) {
   const A = poseAnel(pedra, { cel: [0.44, 0.38] });
   return {
-    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
     x: A.x, y: A.y, escala: A.escala, inclina: 0.32, giroVel: 0.12,
     linhas: chaves(po, [[0.25, 1], [0.45, 0.4], [0.56, 0.12], [0.84, 0.12], [0.92, 0]]),
     nivel: chaves(po, [[0.27, 0], [0.47, 1]]),
@@ -399,7 +399,7 @@ function textoOnde(pw) {
 function estadoOnde() {
   const A = poseAnel(pedra, { lado: 0.3, cel: [0.3, 0.38] });
   return {
-    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
     x: A.x, y: A.y, escala: A.escala, inclina: 0.42, giroVel: 0.1, luzParede: 0.7,
   };
 }
@@ -424,7 +424,7 @@ function estadoRelapidar(pr) {
   const cel = mmCel.matches;
   const H = pedra.meiaAltura(), W = pedra.meiaLargura();
   return {
-    desbaste: 1, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    desbaste: 1, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
     anel: chaves(pr, [[0.0, 1], [0.08, 0]]), abre: chaves(pr, [[0.0, 0], [0.05, 1]]),
     facet: chaves(pr, [[0.08, 57], [0.12, 0], [0.52, 0], [0.74, 57]]),
     polish: chaves(pr, [[0.08, 1], [0.14, 0.62], [0.3, 0.62], [0.42, 0], [0.78, 0], [0.92, 1]]),

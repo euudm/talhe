@@ -14,9 +14,9 @@ Toda a rolagem conta uma história só, e o objeto 3D nunca sai da tela:
 | VI · engaste | O aro sobe e as 4 garras dobram sobre a coroa. |
 | VII · do desenho ao anel | O anel vira desenho técnico em linhas cobre, depois cera verde, metal bruto da fundição e, por fim, polimento. |
 | VIII · onde ele vai brilhar | A sala muda de luz: dia na janela, jantar à luz de vela (a página escurece e as chamas tremulam) e escritório. |
-| IX · coleção | Solitário, halo e aparador, trocados na mesma cena. |
+| IX · coleção | Solitário, meia aliança e aparador, trocados na mesma cena. |
 | X · sua pedra, nosso corte | Uma pedra antiga e gasta é marcada, recortada e devolvida brilhante. |
-| XI · monte o seu | Modelo (4 ou 6 garras, halo, meia aliança, aparador), lapidação (redonda, oval, princesa), 0,5 a 1,5 ct, 3 ouros, polido ou escovado, 7 pedras, aro e gravação. O botão abre o WhatsApp com a mensagem pronta. |
+| XI · monte o seu | Modelo (4 ou 6 garras, meia aliança, aparador), lapidação (redonda, oval, princesa), 0,5 a 1,5 ct, 3 ouros, polido ou escovado, 7 pedras, aro e gravação. O botão abre o WhatsApp com a mensagem pronta. |
 | XII · visita | O ateliê (endereço inventado), perguntas frequentes e o rodapé. |
 
 ## Técnica

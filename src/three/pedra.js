@@ -406,14 +406,14 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   // ---------- estado (o main.js escreve, o loop persegue) ----------
   const alvoE = {
     desbaste: 0, facet: 0, polish: 0, inclina: 0.32, x: 0, y: 0, escala: 1, giroVel: 0.18, luzX: 0, luzY: 0,
-    anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 1,
+    anel: 0, abre: 1, meia: 0, apar: 0, seis: 0, luzParede: 1,
     // 4 Cs
     pav: 1, amarelo: 0, incl: 0, ct4: 1, lupa: 0, lupaX: 0, lupaY: 0, lupaR: 120,
     // do desenho ao anel
     linhas: 0, cera: 0, bruto: 0, nivel: 1, pedraVis: 1,
   };
   const atual = { ...alvoE };
-  const CHAVES = ['desbaste', 'facet', 'polish', 'inclina', 'x', 'y', 'escala', 'giroVel', 'anel', 'abre', 'halo', 'meia', 'apar', 'luzParede',
+  const CHAVES = ['desbaste', 'facet', 'polish', 'inclina', 'x', 'y', 'escala', 'giroVel', 'anel', 'abre', 'meia', 'apar', 'luzParede',
     'pav', 'amarelo', 'incl', 'ct4', 'lupa', 'lupaR', 'linhas', 'cera', 'bruto', 'nivel', 'pedraVis'];
   // configurador: alvo e atual de metal e pedra (as cores atravessam suavemente)
   const cfgAlvo = {
@@ -508,7 +508,6 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
       const prin = forma === 'princesa';
       pedra.geometry = prin ? princesa.geo : geoRedonda;
       uni.uPlanos.value = prin ? princesa.planos : planos;
-      aneis.formarHalo(forma);
       // troca com um "pulo" de escala, para não parecer um corte seco
       escPedra.multiplyScalar(0.82);
       formaAtual = forma;
@@ -539,16 +538,13 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     metalUni.uCera.value = Math.min(1, Math.max(0, atual.cera));
     metalUni.uBruto.value = Math.min(1, Math.max(0, atual.bruto));
 
-    // anel: sobe de baixo; garras fecham; halo, meia aliança e aparador entram
+    // anel: sobe de baixo; garras fecham; meia aliança e aparador entram
     const an = suave(Math.min(1, Math.max(0, atual.anel)));
     aneis.solitario.visible = an > 0.002;
     aneis.solitario.position.y = (1 - an) * -9;
     metalUni.uAbre.value = Math.min(1, Math.max(0, atual.abre));
     const seis = alvoE.seis > 0.5 && forma !== 'princesa';   // princesa leva 4 garras nos cantos
     aneis.cab4.visible = !seis; aneis.cab6.visible = seis;
-    const th = suave(Math.min(1, Math.max(0, atual.halo)));
-    aneis.halo.visible = th > 0.002;
-    aneis.halo.scale.setScalar(Math.max(1e-4, th));
     const tm = suave(Math.min(1, Math.max(0, atual.meia)));
     aneis.meia.visible = tm > 0.002;
     aneis.meia.children.forEach((p) => p.scale.setScalar(Math.max(1e-4, p.userData.base * tm)));
@@ -664,14 +660,14 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
 
   // ---------- aquecimento: compila e desenha com tudo ligado (inclusive os anéis) ----------
   async function aquecer() {
-    const tudo = { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 1, meia: 1, apar: 1, lupa: 1, lupaX: 200, lupaY: 200 };
+    const tudo = { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, meia: 1, apar: 1, lupa: 1, lupaX: 200, lupaY: 200 };
     Object.assign(atual, tudo);
     quadro(0.016, false);                          // só posiciona (deixa tudo visível)
     await renderer.compileAsync(cena, camera);     // compila em paralelo, sem travar a página
     await renderer.compileAsync(cenaParede, camera);
     await renderer.compileAsync(cenaLupa, camera);
     quadro(0.016);
-    Object.assign(atual, { desbaste: 0, facet: 0, polish: 0, anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, lupa: 0 });
+    Object.assign(atual, { desbaste: 0, facet: 0, polish: 0, anel: 0, abre: 1, meia: 0, apar: 0, lupa: 0 });
     quadro(0.016);
   }
 
@@ -679,7 +675,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   // Roda depois que o site abre (em paralelo, sem travar); a lupa só aparece bem mais abaixo.
   async function aquecerLupa() {
     const antes = { ...atual };
-    Object.assign(atual, { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 1, meia: 1, apar: 1 });
+    Object.assign(atual, { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, meia: 1, apar: 1 });
     quadro(0, false);
     rtLupa.setSize(64, 64);
     renderer.setRenderTarget(rtLupa);

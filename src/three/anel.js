@@ -166,41 +166,6 @@ export function criarAneis({ matMetal, criarGema }) {
   cabecaG.add(cab4, cab6);
   solitario.add(cabecaG);
 
-  // ---- halo: auréola de 16 pedrinhas em volta da cinta, sobre um aro fino ----
-  const halo = new THREE.Group();
-  const haloRedondo = new THREE.Mesh(argola(1.2, 0.07, MED.cinta - 0.16), matMetal);
-  // halo quadrado (para a princesa): tubo fechado num quadrado de cantos arredondados
-  const q = 0.98, cq = 0.22;
-  const cantos = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const cx = Math.sign(Math.cos(a)) * (q - cq), cz = Math.sign(Math.sin(a)) * (q - cq);
-    for (let k = 0; k <= 4; k++) {
-      const t = a - Math.PI / 4 + (k / 4) * (Math.PI / 2);
-      cantos.push(new THREE.Vector3(cx + Math.cos(t) * cq, MED.cinta - 0.16, cz + Math.sin(t) * cq));
-    }
-  }
-  const haloQuadrado = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cantos, true), 120, 0.07, 8, true), matMetal);
-  halo.add(haloRedondo, haloQuadrado);
-  const pedrasHalo = [];
-  const NH = 24;
-  for (let i = 0; i < NH; i++) pedrasHalo.push(cravar(halo, criarGema, new THREE.Vector3(), 0, 0, 0.14));
-  cabecaG.add(halo);
-  // posiciona a auréola conforme a lapidação (círculo ou quadrado)
-  const formarHalo = (forma) => {
-    const quad = forma === 'princesa';
-    haloRedondo.visible = !quad; haloQuadrado.visible = quad;
-    pedrasHalo.forEach((p, i) => {
-      const a = (i / NH) * Math.PI * 2;
-      let x = Math.cos(a), z = Math.sin(a), r = 1.22;
-      if (quad) { const m = Math.max(Math.abs(x), Math.abs(z)); r = q / m; }
-      p.position.set(x * r, MED.cinta - 0.1, z * r);
-      p.rotation.set(0, -a, 0);
-      p.rotateZ(-0.35);                    // mesa levemente virada para fora
-    });
-  };
-  formarHalo('redonda');
-
   // ---- meia aliança: pedrinhas cravadas na metade de cima do aro ----
   const meia = new THREE.Group();
   const sM = 0.085;
@@ -240,5 +205,5 @@ export function criarAneis({ matMetal, criarGema }) {
   }
   aparador.position.z = 0.42;
 
-  return { solitario, cabecaG, cab4, cab6, halo, formarHalo, meia, aparador, PIVO };
+  return { solitario, cabecaG, cab4, cab6, meia, aparador, PIVO };
 }
