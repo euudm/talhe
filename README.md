@@ -8,12 +8,16 @@ Toda a rolagem conta uma história só, e o objeto 3D nunca sai da tela:
 |---|---|
 | I · bruta | Uma pedra fosca e cinza, deformada por ruído, gira devagar. |
 | II · desbaste | A pedra encolhe até o contorno redondo. O peso cai de 2,10 ct para 1,02 ct. |
-| III · facetas | Cada faceta é cortada na ordem real (mesa, coroa, pavilhão). O contador vai de 0 a 57, e um traço de cobre acende na faceta do momento. |
-| IV · polimento | As facetas viram espelho e aparece o fogo: luz que se abre em cor dentro da pedra e respinga na parede. Mouse ou dedo giram a luz. |
-| V · engaste | O aro sobe e as 4 garras dobram sobre a coroa. |
-| VI · coleção | Solitário, três pedras e aparador, trocados na mesma cena. |
-| VII · monte o seu | Modelo, metal (ouro branco, amarelo ou rosé) e pedra (diamante, esmeralda, safira ou rubi). O botão abre o WhatsApp com a mensagem pronta. |
-| VIII · visita | O ateliê (endereço inventado) e o rodapé. |
+| III · facetas | Cada faceta é cortada na ordem real (mesa, coroa, pavilhão). O contador vai de 0 a 57, e um feixe de luz sai na parede a cada corte. |
+| IV · polimento | As facetas viram espelho e aparece o fogo, que respinga na parede em lascas de arco-íris. Mouse ou dedo giram a luz. |
+| V · os 4 Cs | Uma lupa amplia a cena 3D. Réguas de cor (D a K), pureza (inclusões dentro da pedra), quilate e profundidade do pavilhão, que apaga ou abre "janela" na pedra de verdade. |
+| VI · engaste | O aro sobe e as 4 garras dobram sobre a coroa. |
+| VII · do desenho ao anel | O anel vira desenho técnico em linhas cobre, depois cera verde, metal bruto da fundição e, por fim, polimento. |
+| VIII · onde ele vai brilhar | A sala muda de luz: dia na janela, jantar à luz de vela (a página escurece e as chamas tremulam) e escritório. |
+| IX · coleção | Solitário, halo e aparador, trocados na mesma cena. |
+| X · sua pedra, nosso corte | Uma pedra antiga e gasta é marcada, recortada e devolvida brilhante. |
+| XI · monte o seu | Modelo (4 ou 6 garras, halo, meia aliança, aparador), lapidação (redonda, oval, princesa), 0,5 a 1,5 ct, 3 ouros, polido ou escovado, 7 pedras, aro e gravação. O botão abre o WhatsApp com a mensagem pronta. |
+| XII · visita | O ateliê (endereço inventado), perguntas frequentes e o rodapé. |
 
 ## Técnica
 
@@ -29,6 +33,10 @@ Toda a rolagem conta uma história só, e o objeto 3D nunca sai da tela:
   - O metal do anel reflete o mesmo estúdio.
 - **Parede de luz.**
   - Os feixes e as lascas de arco-íris atrás da pedra são calculados em meia resolução numa textura e só copiados para a tela.
+- **Lupa real.** A mesma cena é desenhada de novo num recorte da câmera (`setViewOffset`) em volta do ponteiro, dentro de uma textura, e aplicada num círculo.
+- **4 Cs físicos.** Cor e pedras de cor são absorção ao longo do caminho da luz; as inclusões são esferas que o raio atravessa; a profundidade do pavilhão estica a malha e os planos do traçado juntos.
+- **Lapidação princesa por planos.** A pedra quadrada é a interseção de 37 planos; os vértices saem das interseções de três planos e viram malha pelo casco convexo.
+- **Ambientes de luz.** Cada ambiente é um conjunto de 16 caixas de luz; o loop atravessa de um para o outro e faz as chamas tremularem.
 - **Anel procedural.**
   - O aro é um torno com perfil "comfort fit".
   - As garras são tubos que dobram no vertex shader em volta de um pivô.

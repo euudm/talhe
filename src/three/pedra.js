@@ -1,14 +1,53 @@
 import * as THREE from 'three';
 import { NB, YPAV, vert, frag, metalVert, metalFrag, sombraVert, sombraFrag } from './pedra.shaders.js';
-import { criarAneis, MED } from './anel.js';
+import { criarAneis, criarDesenho, MED } from './anel.js';
 import { planosPrincesa, geometriaPrincesa } from './lapidacoes.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 
-// estúdio de joalheria: softboxes, réguas de luz, pontos de brilho, um cartão cobre e cartões pretos
-function estudio() {
+// ---------- ambientes de luz ("onde ele vai brilhar") ----------
+// cada ambiente é uma lista de caixas de luz; o shader recebe sempre NB caixas e o loop atravessa de um para o outro
+function luzDoDia(add) {
+  add(v3(-1, 0.3, 0.35), v3(0, 1, 0), 0.62, 0.85, 0.01, 6.5, [0.95, 0.98, 1.04]);          // janela grande
+  add(v3(-1, 0.3, 0.35), v3(0, 1, 0), 0.025, 0.9, 0.004, -1);                               // caixilho vertical
+  add(v3(-1, 0.3, 0.35), v3(0, 1, 0), 0.7, 0.025, 0.004, -1);                               // caixilho horizontal
+  add(v3(-0.8, 0.62, 0.25), v3(0, 1, 0), 0.03, 0.03, 0.006, 70, [1, 0.95, 0.84]);           // sol
+  add(v3(0, 1, 0.1), v3(0, 0, 1), 0.8, 0.8, 0.02, 1.4, [0.82, 0.9, 1.05]);                  // céu
+  add(v3(0.2, -1, 0.2), v3(0, 0, 1), 0.7, 0.4, 0.02, 0.9, [1, 0.93, 0.84]);                 // chão de madeira
+  add(v3(0.95, 0.2, -0.2), v3(0, 1, 0), 0.3, 0.6, 0.02, 1.2, [1, 0.98, 0.95]);              // parede clara
+  [[-0.7, 0.5, 0.6], [-0.9, 0.45, -0.1], [0.3, 0.8, 0.5]].forEach((p) => add(v3(...p), v3(0, 1, 0), 0.025, 0.025, 0.006, 40));
+}
+function aLuzDeVela(add) {
+  // três chamas baixas e quentes (tremulam no loop) + o brilho delas na mesa
+  const chamas = [[0.55, 0.12, 0.6], [-0.6, 0.08, 0.45], [0.15, 0.06, -0.9], [0.8, 0.3, -0.3], [-0.3, 0.35, 0.85]];
+  chamas.forEach((p) => add(v3(...p), v3(0, 1, 0), 0.02, 0.034, 0.006, 110, [1, 0.62, 0.28], true));
+  [[0.55, 0.12, 0.6], [-0.6, 0.08, 0.45], [0.15, 0.06, -0.9]].forEach((p) => add(v3(...p), v3(0, 1, 0), 0.16, 0.16, 0.08, 0.5, [1, 0.5, 0.2], true));
+  add(v3(0.1, -1, 0.2), v3(0, 0, 1), 0.6, 0.4, 0.03, 0.35, [1, 0.55, 0.3]);                  // toalha clara na mesa
+  add(v3(0, 1, 0), v3(0, 0, 1), 0.9, 0.9, 0.02, -1);                                         // teto escuro
+  add(v3(0, -0.1, 1), v3(0, 1, 0), 0.9, 0.5, 0.02, -1);                                      // sala escura atrás de você
+}
+function escritorio(add) {
+  [[-0.35, 1, 0.3], [0.35, 1, 0.3], [-0.35, 1, -0.35], [0.35, 1, -0.35]].forEach((p) => add(v3(...p), v3(1, 0, 0), 0.04, 0.55, 0.004, 8, [0.9, 0.97, 1]));
+  add(v3(1, 0.1, 0.1), v3(0, 1, 0), 0.5, 0.35, 0.01, 2.2, [0.92, 0.96, 1]);                 // janela ao fundo
+  add(v3(0.1, -1, 0.2), v3(0, 0, 1), 0.7, 0.4, 0.02, 1.0, [0.95, 0.96, 0.97]);               // mesa branca
+  add(v3(-1, 0.1, -0.2), v3(0, 1, 0), 0.6, 0.6, 0.02, 0.6, [0.85, 0.87, 0.9]);               // divisória
+  add(v3(0, 0.1, 1), v3(0, 1, 0), 0.5, 0.3, 0.02, -1);                                       // monitor desligado
+}
+function montarCaixas(preencher) {
   const L = [];
-  const add = (c, up, sx, sy, suave, k, cor = [1, 0.98, 0.95]) => L.push({ c, up, sx, sy, suave, k, cor });
+  const add = (c, up, sx, sy, suave, k, cor = [1, 0.98, 0.95], chama = false) => L.push({ c, up, sx, sy, suave, k, cor, chama });
+  preencher(add);
+  if (L.length > NB) throw new Error(`ambiente com ${L.length} luzes, o shader aceita ${NB}`);
+  while (L.length < NB) add(v3(0, 1, 0), v3(0, 0, 1), 0, 0, 0.001, 0);
+  return L.map((l) => {
+    const r = new THREE.Vector3().crossVectors(l.up, l.c).normalize();
+    const u = new THREE.Vector3().crossVectors(l.c, r).normalize();
+    return { C: new THREE.Vector4(l.c.x, l.c.y, l.c.z, l.k), R: r, U: u, S: new THREE.Vector4(l.sx, l.sy, l.suave, l.sx * l.sy * 4), Cor: new THREE.Vector3(...l.cor), chama: l.chama };
+  });
+}
+
+// estúdio de joalheria: softboxes, réguas de luz, pontos de brilho, um cartão cobre e cartões pretos
+function estudioLuzes(add) {
   // bordas nítidas de propósito: a refração do diamante amplia qualquer borda macia e vira mancha
   add(v3(-0.55, 0.75, 0.55), v3(0, 1, 0), 0.42, 0.26, 0.008, 5.0);                      // softbox principal
   add(v3(0.92, 0.18, 0.25), v3(0, 1, 0), 0.05, 0.95, 0.006, 8.0);                        // régua direita
@@ -22,18 +61,20 @@ function estudio() {
   // pontos de brilho (cintilação: é deles que sai a maior parte do fogo)
   const pontos = [[0.6, 0.6, 0.5], [-0.3, 0.9, -0.2], [0.85, 0.45, -0.3], [-0.75, 0.55, 0.1], [0.2, 0.7, 0.75], [0.45, 0.85, -0.6]];
   pontos.forEach((p) => add(v3(...p), v3(0, 1, 0), 0.035, 0.035, 0.008, 45));
-  if (L.length > NB) throw new Error(`estúdio com ${L.length} luzes, o shader aceita ${NB}`);
-  while (L.length < NB) add(v3(0, 1, 0), v3(0, 0, 1), 0, 0, 0.001, 0);
-  const C = [], R = [], U = [], S = [], Cor = [];
-  L.forEach((l) => {
-    const r = new THREE.Vector3().crossVectors(l.up, l.c).normalize();
-    const u = new THREE.Vector3().crossVectors(l.c, r).normalize();
-    C.push(new THREE.Vector4(l.c.x, l.c.y, l.c.z, l.k));
-    R.push(r); U.push(u);
-    S.push(new THREE.Vector4(l.sx, l.sy, l.suave, l.sx * l.sy * 4));
-    Cor.push(new THREE.Vector3(...l.cor));
-  });
-  return { uBoxC: { value: C }, uBoxR: { value: R }, uBoxU: { value: U }, uBoxS: { value: S }, uBoxCor: { value: Cor } };
+}
+const AMBIENTES = {
+  estudio: montarCaixas(estudioLuzes),
+  dia: montarCaixas(luzDoDia),
+  vela: montarCaixas(aLuzDeVela),
+  escritorio: montarCaixas(escritorio),
+};
+// cor da parede (a sala) em cada ambiente
+function estudio() {
+  const A = AMBIENTES.estudio;
+  return {
+    uBoxC: { value: A.map((b) => b.C.clone()) }, uBoxR: { value: A.map((b) => b.R.clone()) }, uBoxU: { value: A.map((b) => b.U.clone()) },
+    uBoxS: { value: A.map((b) => b.S.clone()) }, uBoxCor: { value: A.map((b) => b.Cor.clone()) },
+  };
 }
 
 function gerarGeometria(N) {
@@ -176,7 +217,8 @@ const paredeFrag = /* glsl */`
       float a = clamp(peso, 0.0, 1.0) * smoothstep(0.0, 1.0, uPolish) * uLuz;
       vec3 sp = peso > 0.0 ? tinta / max(peso, 1e-3) : vec3(1.0);
       sp *= uTom;   // pedra de cor joga luz da sua cor
-      vec3 tingido = min(vec3(1.0), uPapel * mix(vec3(1.0), sp * 1.18, 0.5) + sp * 0.12);
+      float escuro = 1.0 - dot(uPapel, vec3(0.333));   // na sala escura (vela) a luz da pedra aparece mais
+      vec3 tingido = min(vec3(1.0), uPapel * mix(vec3(1.0), sp * 1.18, 0.5) + sp * (0.12 + 0.55 * escuro));
       cor = mix(cor, tingido, a * 0.9);
     }
     gl_FragColor = vec4(cor, 1.0);
@@ -260,6 +302,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     uSala: { value: 0.55 },
     uAbre: { value: 1 },
     uPivo: { value: new THREE.Vector2() },
+    uCera: { value: 0 }, uBruto: { value: 0 }, uNivel: { value: 1e3 },
     ...caixas,
   };
   const matMetal = new THREE.ShaderMaterial({ vertexShader: metalVert, fragmentShader: metalFrag, uniforms: metalUni });
@@ -280,6 +323,21 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   const gira = new THREE.Group();      // giro (y)
   const posto = new THREE.Group();     // posição/escala na tela
   gira.add(centro, aneis.solitario, aneis.aparador);
+
+  // desenho técnico em linhas de cobre (seção "do desenho ao anel")
+  const linhaUni = { uA: { value: 0 }, uCor: { value: new THREE.Color('#a4471f') } };
+  const matLinha = new THREE.ShaderMaterial({
+    vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uA; uniform vec3 uCor; void main(){ gl_FragColor = vec4(uCor, uA); }',
+    uniforms: linhaUni, transparent: true, depthTest: false, depthWrite: false,
+  });
+  const desenho = criarDesenho({ matLinha, geoPedra: geoRedonda });
+  aneis.solitario.add(desenho.aroL);
+  aneis.cabecaG.add(desenho.cab);
+  const centroL = new THREE.Group();   // as linhas da pedra ficam mesmo quando a pedra sai de cena
+  centroL.add(desenho.pedraL);
+  gira.add(centroL);
+  const grupoLinhas = [desenho.aroL, desenho.cab, centroL];
   inclina.add(gira); posto.add(inclina);
   cena.add(posto);
 
@@ -351,10 +409,12 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 1,
     // 4 Cs
     pav: 1, amarelo: 0, incl: 0, ct4: 1, lupa: 0, lupaX: 0, lupaY: 0, lupaR: 120,
+    // do desenho ao anel
+    linhas: 0, cera: 0, bruto: 0, nivel: 1, pedraVis: 1,
   };
   const atual = { ...alvoE };
   const CHAVES = ['desbaste', 'facet', 'polish', 'inclina', 'x', 'y', 'escala', 'giroVel', 'anel', 'abre', 'halo', 'meia', 'apar', 'luzParede',
-    'pav', 'amarelo', 'incl', 'ct4', 'lupa', 'lupaR'];
+    'pav', 'amarelo', 'incl', 'ct4', 'lupa', 'lupaR', 'linhas', 'cera', 'bruto', 'nivel', 'pedraVis'];
   // configurador: alvo e atual de metal e pedra (as cores atravessam suavemente)
   const cfgAlvo = {
     metal: METAIS.branco.clone(), ior: PEDRAS.diamante.ior.clone(), f0: PEDRAS.diamante.f0, abs: new THREE.Vector3(), tom: new THREE.Vector3(1, 1, 1),
@@ -362,6 +422,33 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   };
   const cfg = { tom: new THREE.Vector3(1, 1, 1) };
   let giro = 0.6;
+  // ambiente de luz: as caixas atravessam do atual para o alvo; chamas tremulam
+  let ambAlvo = 'estudio';
+  const base = AMBIENTES.estudio.map((b) => ({ C: b.C.clone(), R: b.R.clone(), U: b.U.clone(), S: b.S.clone(), Cor: b.Cor.clone(), chama: 0 }));
+  const SALAS = {
+    estudio: { papel: hex(0xe2ddd4), sala: 0.55, expo: 1.15 },
+    dia: { papel: new THREE.Vector3(0.93, 0.925, 0.9), sala: 0.7, expo: 1.1 },
+    vela: { papel: new THREE.Vector3(0.14, 0.1, 0.075), sala: 0.06, expo: 1.35 },
+    escritorio: { papel: new THREE.Vector3(0.83, 0.845, 0.85), sala: 0.5, expo: 1.1 },
+  };
+  let tAmb = 0;
+  function atravessarAmbiente(dt) {
+    const T = AMBIENTES[ambAlvo], f = Math.min(1, dt * 2.2);
+    tAmb += dt;
+    for (let i = 0; i < NB; i++) {
+      const b = base[i], t = T[i];
+      b.C.lerp(t.C, f); b.R.lerp(t.R, f).normalize(); b.U.lerp(t.U, f).normalize(); b.S.lerp(t.S, f); b.Cor.lerp(t.Cor, f);
+      b.chama += ((t.chama ? 1 : 0) - b.chama) * f;
+      const dir = tmpV.set(b.C.x, b.C.y, b.C.z).normalize();
+      caixas.uBoxC.value[i].set(dir.x, dir.y, dir.z, b.C.w * (1 + b.chama * (0.22 * Math.sin(tAmb * 9.1 + i * 1.7) + 0.12 * Math.sin(tAmb * 23.3 + i * 4.1))));
+      caixas.uBoxR.value[i].copy(b.R); caixas.uBoxU.value[i].copy(b.U);
+      caixas.uBoxS.value[i].copy(b.S); caixas.uBoxCor.value[i].copy(b.Cor);
+    }
+    const S = SALAS[ambAlvo];
+    if (paredeUni) paredeUni.uPapel.value.lerp(S.papel, f);
+    metalUni.uSala.value += (S.sala - metalUni.uSala.value) * f;
+    uExpo.value += (S.expo - uExpo.value) * f;
+  }
   const envRot = new THREE.Matrix4();
   const tmpM = new THREE.Matrix4();
   const tmpE = new THREE.Euler();
@@ -396,6 +483,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     tipo.uAbs.value.lerp(cfgAlvo.abs, fc);
     cfg.tom.lerp(cfgAlvo.tom, fc);
 
+    atravessarAmbiente(dt);
     giro += dt * atual.giroVel;
     gira.rotation.y = giro;
     inclina.rotation.x = atual.inclina;
@@ -439,8 +527,17 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     escPedra.lerp(escAlvo, Math.min(1, dt * 6));
     // a ponta da pedra fica no mesmo lugar (a pedra maior sobe, a menor desce até o aro)
     const dy = MED.culet * (1 - escPedra.y);
-    centro.scale.copy(escPedra); centro.position.y = dy;
+    const pv = suave(Math.min(1, Math.max(0, atual.pedraVis)));
+    centro.visible = pv > 0.01;
+    centro.scale.copy(escPedra).multiplyScalar(Math.max(1e-3, pv)); centro.position.y = dy;
+    centroL.scale.copy(escPedra); centroL.position.y = dy;
     aneis.cabecaG.scale.copy(escPedra); aneis.cabecaG.position.y = dy;
+
+    // desenho, cera, fundição
+    linhaUni.uA.value = Math.min(1, Math.max(0, atual.linhas)) * 0.9;
+    grupoLinhas.forEach((g) => { g.visible = atual.linhas > 0.01; });
+    metalUni.uCera.value = Math.min(1, Math.max(0, atual.cera));
+    metalUni.uBruto.value = Math.min(1, Math.max(0, atual.bruto));
 
     // anel: sobe de baixo; garras fecham; halo, meia aliança e aparador entram
     const an = suave(Math.min(1, Math.max(0, atual.anel)));
@@ -460,6 +557,13 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     aneis.aparador.position.set(0, (1 - ap) * -8, 0.42);   // sobe de baixo, como o aro no engaste
 
     cena.updateMatrixWorld();
+    // nível da cera enchendo o molde: do fundo do aro até o topo das garras, em altura de mundo
+    if (atual.nivel >= 0.999) metalUni.uNivel.value = 1e3;
+    else {
+      const yb = tmpV.set(0, MED.fundo - 0.05, 0).applyMatrix4(gira.matrixWorld).y;
+      const yt = tmpV.set(0, 0.7, 0).applyMatrix4(gira.matrixWorld).y;
+      metalUni.uNivel.value = yb + (yt - yb) * Math.max(0, atual.nivel);
+    }
     // ambiente gira com a luz (mouse) e um pouco com a pedra
     tmpE.set(atual.luzY * 0.55, atual.luzX * 1.6 + giro * 0.15, 0, 'YXZ');
     envRot.makeRotationFromEuler(tmpE).invert();
@@ -491,7 +595,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
 
     sombraUni.uFogo.value = atual.polish * (1 - an);
     sombraUni.uGiro.value = atual.luzX * 3 + giro * 0.4;
-    sombraUni.uForca.value = 0.26 + 0.1 * (1 - d);
+    sombraUni.uForca.value = (0.26 + 0.1 * (1 - d)) * (0.25 + 0.75 * Math.min(1, Math.max(0, atual.nivel)));
     sombra.position.y = -1.35 + 0.25 * d * (1 - an) + an * (MED.fundo - 0.12 + 1.35);
     sombra.scale.setScalar(1 + an * 1.1);
 
@@ -610,6 +714,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
       return { x: (tmpV.x * 0.5 + 0.5) * W, y: (0.5 - tmpV.y * 0.5) * Ht };
     },
     // desenha um quadro e devolve a imagem (usado para gerar a imagem de quem não tem WebGL)
+    ambiente(nome) { if (AMBIENTES[nome]) ambAlvo = nome; },
     retrato() { quadro(0.016); return renderer.domElement.toDataURL('image/png'); },
     visivel(v) { visivel = v; avaliar(); },
     iniciar() { avaliar(); },

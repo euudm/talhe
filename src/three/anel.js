@@ -15,6 +15,12 @@ MED.fundo = MED.yc - MED.ri - MED.esp;              // ponto mais baixo do anel
 
 // perfil "comfort fit": arredondado por dentro, levemente abaulado por fora
 function aro(ri, esp, larg, seg = 128) {
+  const g = new THREE.LatheGeometry(perfilAro(ri, esp, larg), seg);
+  g.rotateX(Math.PI / 2);                  // círculo no plano XY, eixo em z
+  g.deleteAttribute('uv');
+  return g;
+}
+function perfilAro(ri, esp, larg) {
   const pts = [];
   const n = 14;
   for (let i = 0; i <= n; i++) {           // lado de fora (abaulado)
@@ -28,10 +34,48 @@ function aro(ri, esp, larg, seg = 128) {
     pts.push(new THREE.Vector2(ri - esp * 0.12 * bojo, z));
   }
   pts.push(pts[0].clone());
-  const g = new THREE.LatheGeometry(pts, seg);
-  g.rotateX(Math.PI / 2);                  // círculo no plano XY, eixo em z
-  g.deleteAttribute('uv');
+  return pts;
+}
+
+// ---------- desenho técnico (linhas) ----------
+// aro: perfil a cada 10° + 6 linhas correndo em volta
+function linhasAro(ri, esp, larg) {
+  const pts = perfilAro(ri, esp, larg);
+  const v = [];
+  const P = (r, z, a) => [r * Math.cos(a), r * Math.sin(a), z];
+  const NA = 36;
+  for (let i = 0; i < NA; i++) {
+    const a = (i / NA) * Math.PI * 2;
+    for (let k = 0; k < pts.length - 1; k++) v.push(...P(pts[k].x, pts[k].y, a), ...P(pts[k + 1].x, pts[k + 1].y, a));
+  }
+  const corridas = [0, 4, 7, 10, 14, 22];
+  for (const k of corridas) {
+    for (let i = 0; i < 128; i++) {
+      const a0 = (i / 128) * Math.PI * 2, a1 = ((i + 1) / 128) * Math.PI * 2;
+      v.push(...P(pts[k].x, pts[k].y, a0), ...P(pts[k].x, pts[k].y, a1));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
   return g;
+}
+export function criarDesenho({ matLinha, geoPedra }) {
+  const aroL = new THREE.LineSegments(linhasAro(MED.ri, MED.esp, MED.larg), matLinha);
+  aroL.position.y = MED.yc;
+  // garra: arestas de um tubo de 6 lados (dá as linhas longitudinais, como num desenho)
+  const c = garra().userData.curva;
+  const garraL = new THREE.EdgesGeometry(new THREE.TubeGeometry(c, 24, 0.064, 6, false), 20);
+  const cestoL = new THREE.EdgesGeometry(mergeGeometries([argola(0.5, 0.038, -0.4, 6, 24), argola(0.76, 0.034, -0.1, 6, 32)]), 20);
+  const cab = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.LineSegments(garraL, matLinha);
+    m.rotation.y = Math.PI / 4 + (i * Math.PI) / 2;
+    cab.add(m);
+  }
+  cab.add(new THREE.LineSegments(cestoL, matLinha));
+  // pedra: só as arestas das facetas (triângulos do mesmo plano não viram linha)
+  const pedraL = new THREE.LineSegments(new THREE.EdgesGeometry(geoPedra, 2), matLinha);
+  return { aroL, cab, pedraL };
 }
 
 // garra: tubo que sobe do aro, abraça a cinta e dobra sobre a coroa
@@ -65,11 +109,13 @@ function garra() {
   base.translate(0.2, -0.82, 0);
   base.deleteAttribute('uv');
   base.setAttribute('aDobra', new THREE.BufferAttribute(new Float32Array(base.attributes.position.count), 1));
-  return mergeGeometries([tubo, ponta, base]);
+  const g = mergeGeometries([tubo, ponta, base]);
+  g.userData.curva = c;
+  return g;
 }
 
-function argola(raio, tubo, y) {
-  const g = new THREE.TorusGeometry(raio, tubo, 8, 72);
+function argola(raio, tubo, y, rs = 8, ts = 72) {
+  const g = new THREE.TorusGeometry(raio, tubo, rs, ts);
   g.rotateX(Math.PI / 2);
   g.translate(0, y, 0);
   g.deleteAttribute('uv');

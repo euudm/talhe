@@ -268,11 +268,17 @@ uniform vec3 uMetal;     // F0 do metal (cor)
 uniform float uRugo;
 uniform float uExpo;
 uniform float uSala;     // quanto do papel claro da sala aparece no reflexo
+// "do desenho ao anel": cera verde, metal bruto da fundição e o nível da cera enchendo o molde
+uniform float uCera;
+uniform float uBruto;
+uniform float uNivel;    // altura (mundo) até onde o metal/cera já existe
 varying vec3 vPw;
 varying vec3 vNw;
 ${ambienteGLSL}
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float hm(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 void main(){
+  if (vPw.y > uNivel) discard;
   vec3 N = normalize(vNw);
   vec3 V = normalize(vPw - cameraPosition);
   if (dot(N, V) > 0.0) N = normalize(N - V * dot(N, V) * 1.02);
@@ -286,6 +292,21 @@ void main(){
   vec3 esp = ambiente(Re) + sala;
   vec3 dif = irradiancia(Ne) * 1.3 + sala * 0.8;
   vec3 cor = F * mix(esp, dif, uRugo);
+  if (uBruto > 0.0) {
+    // metal saído do gesso: fosco, escuro, com grão de areia
+    float g = hm(floor(vPw * 90.0)) * 0.6 + hm(floor(vPw * 23.0)) * 0.4;
+    vec3 base = mix(vec3(0.16, 0.14, 0.12), uMetal * 0.5, 0.45) * (0.55 + 0.6 * g);
+    vec3 bruto = base * (irradiancia(Ne) * 0.75 + sala * 0.18) + uMetal * min(ambiente(Re), vec3(2.0)) * 0.025;
+    cor = mix(cor, bruto, uBruto);
+  }
+  if (uCera > 0.0) {
+    // cera de modelagem: verde, fosca, com um brilho leve de parafina
+    vec3 verde = vec3(0.07, 0.2, 0.11);
+    float envolve = clamp(dot(Ne, normalize(vec3(-0.4, 0.8, 0.5))) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 cera = verde * (irradiancia(Ne) * 0.9 + sala * 0.35 + 0.35 * envolve);
+    cera += vec3(0.05) * min(ambiente(Re), vec3(2.0)) * (0.04 + 0.96 * pow(1.0 - ci, 5.0));
+    cor = mix(cor, cera, uCera);
+  }
   cor = aces(cor * uExpo);
   gl_FragColor = vec4(pow(cor, vec3(1.0 / 2.2)), 1.0);
 }

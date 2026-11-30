@@ -331,7 +331,7 @@ function batidas(p) {
 }
 
 // coleção: três peças, uma por terço
-const PECAS = $$('.peca').map((el, i) => ({ el, i, vis: null }));
+const PECAS = $$('.colecao .peca').map((el, i) => ({ el, i, vis: null }));
 const elPecaN = $('.js-peca-n');
 let ultimaPeca = -1;
 function pecas(pc) {
@@ -347,16 +347,107 @@ function pecas(pc) {
   if (atual !== ultimaPeca) { ultimaPeca = atual; elPecaN.textContent = `0${atual + 1}`; }
 }
 
+// ---------- VII · do desenho ao anel ----------
+const FASES = $$('.fase').map((el, i) => ({ el, i, vis: null }));
+const elFaseN = $('.js-fase-n');
+let ultimaFase = -1;
+function fases(po) {
+  const cel = mmCel.matches;
+  FASES.forEach((b) => {
+    const a = b.i / 4, z = (b.i + 1) / 4;
+    const ent = b.i === 0 ? 1 : faixa(po, a, a + 0.05);
+    const sai = b.i === 3 ? 0 : faixa(po, z - 0.05, z);
+    mostra(b, ent * (1 - sai), (1 - ent) * 30 - sai * 30, cel ? '0px' : '-20%');
+  });
+  const n = Math.min(3, Math.floor(po * 4));
+  if (n !== ultimaFase) { ultimaFase = n; elFaseN.textContent = `0${n + 1}`; }
+}
+function estadoOficio(po) {
+  const A = poseAnel(pedra, { cel: [0.44, 0.38] });
+  return {
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    x: A.x, y: A.y, escala: A.escala, inclina: 0.32, giroVel: 0.12,
+    linhas: chaves(po, [[0.25, 1], [0.45, 0.4], [0.56, 0.12], [0.84, 0.12], [0.92, 0]]),
+    nivel: chaves(po, [[0.27, 0], [0.47, 1]]),
+    cera: chaves(po, [[0.5, 1], [0.58, 0]]),
+    bruto: chaves(po, [[0.5, 0], [0.58, 1], [0.78, 1], [0.92, 0]]),
+    pedraVis: chaves(po, [[0.86, 0], [0.96, 1]]),
+    luzParede: chaves(po, [[0.8, 0.25], [0.95, 0.6]]),
+  };
+}
+const OFICIO_FIM = { linhas: 0, nivel: 1, cera: 0, bruto: 0, pedraVis: 1 };
+
+// ---------- VIII · onde ele vai brilhar ----------
+const AMB = ['dia', 'vela', 'escritorio'];
+const AMB_TXT = {
+  dia: ['Mora na janela da cozinha às oito da manhã. A luz do dia é a mais honesta: mostra a cor da pedra como ela é.', 'luz larga e fria · cor fiel'],
+  vela: ['Mora num jantar comprido, com a luz baixa. Vela é ponto de luz pequeno e quente, e é aí que o fogo da pedra mais aparece.', 'pontos quentes · fogo no máximo'],
+  escritorio: ['Mora no teclado, de segunda a sexta. Tubo de luz no teto desenha linhas longas nas facetas: um brilho discreto, que não pede licença.', 'tubos no teto · brilho em linhas'],
+};
+const btnsAmb = $$('.js-amb');
+let ambEscolhido = null, ambMostrado = null;
+btnsAmb.forEach((b) => b.addEventListener('click', () => { ambEscolhido = b.dataset.amb; aplicar(); }));
+function ambienteDe(pw) { return ambEscolhido || AMB[Math.min(2, Math.floor(pw * 3))]; }
+function textoOnde(pw) {
+  const a = ambienteDe(pw);
+  if (a === ambMostrado) return;
+  ambMostrado = a;
+  $('.js-onde-texto').textContent = AMB_TXT[a][0];
+  $('.js-onde-nota').textContent = AMB_TXT[a][1];
+  btnsAmb.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.amb === a)));
+}
+function estadoOnde() {
+  const A = poseAnel(pedra, { lado: 0.3, cel: [0.3, 0.38] });
+  return {
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    x: A.x, y: A.y, escala: A.escala, inclina: 0.42, giroVel: 0.1, luzParede: 0.7,
+  };
+}
+
+// ---------- X · sua pedra, nosso corte (relapidação) ----------
+const ETAPAS_R = $$('.etapa-r').map((el, i) => ({ el, i, vis: null }));
+const elRN = $('.js-r-n');
+let ultimaR = -1;
+function etapasR(pr) {
+  const cel = mmCel.matches;
+  ETAPAS_R.forEach((b) => {
+    const a = b.i / 4, z = (b.i + 1) / 4;
+    const ent = b.i === 0 ? 1 : faixa(pr, a, a + 0.05);
+    const sai = b.i === 3 ? 0 : faixa(pr, z - 0.05, z);
+    mostra(b, ent * (1 - sai), (1 - ent) * 30 - sai * 30, cel ? '0px' : '-20%');
+  });
+  const n = Math.min(3, Math.floor(pr * 4));
+  if (n !== ultimaR) { ultimaR = n; elRN.textContent = `0${n + 1}`; }
+}
+// a pedra sai do anel; chega "cansada" (pré-forma abaulada, polimento gasto), é marcada, recortada e polida de novo
+function estadoRelapidar(pr) {
+  const cel = mmCel.matches;
+  const H = pedra.meiaAltura(), W = pedra.meiaLargura();
+  return {
+    desbaste: 1, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    anel: chaves(pr, [[0.0, 1], [0.08, 0]]), abre: chaves(pr, [[0.0, 0], [0.05, 1]]),
+    facet: chaves(pr, [[0.08, 57], [0.12, 0], [0.52, 0], [0.74, 57]]),
+    polish: chaves(pr, [[0.08, 1], [0.14, 0.62], [0.3, 0.62], [0.42, 0], [0.78, 0], [0.92, 1]]),
+    x: cel ? 0 : W * 0.32, y: cel ? H * (1 - 2 * 0.36) : 0.05,
+    escala: cel ? Math.min(1.0, (0.3 * 2 * H) / 2.05) : 1.15,
+    inclina: chaves(pr, [[0.1, 0.5], [0.5, 0.85], [0.8, 0.9]]), giroVel: chaves(pr, [[0.5, 0.12], [0.6, 0.06], [0.9, 0.08]]),
+    luzParede: 0.8,
+  };
+}
+
 // ---------- orquestra: qual seção manda na cena ----------
 let pedra = null;
-let pJ = 0, pC = 0, pCs = 0, pE = 0;
-const secoes = { cs: $('#quatro-cs'), engaste: $('#engaste'), colecao: $('#colecao'), monte: $('#monte'), visita: $('#visita') };
+let pJ = 0, pC = 0, pCs = 0, pE = 0, pO = 0, pW = 0, pR = 0;
+const secoes = { cs: $('#quatro-cs'), engaste: $('#engaste'), oficio: $('#oficio'), onde: $('#onde'), colecao: $('#colecao'), relapidar: $('#relapidar'), monte: $('#monte'), visita: $('#visita') };
 function zona() {
   const meio = innerHeight * 0.5;
   const topo = (s) => secoes[s].getBoundingClientRect().top;
   if (topo('visita') < meio) return 'visita';
   if (topo('monte') < meio) return 'monte';
+  if (topo('relapidar') < meio * 1.6) return 'relapidar';
   if (topo('colecao') < meio * 1.6) return 'colecao';
+  if (topo('onde') < meio * 1.6) return 'onde';
+  if (topo('oficio') < meio * 1.6) return 'oficio';
   if (topo('engaste') < meio * 1.6) return 'engaste';
   if (topo('cs') < meio * 1.6) return 'cs';
   return 'jornada';
@@ -369,13 +460,21 @@ function aplicar() {
   textosContador(pJ);
   passosCs(pCs);
   textoEngaste(pE);
+  fases(pO);
+  textoOnde(pW);
   pecas(pC);
+  etapasR(pR);
   if (!pedra) return;
   const z = zona();
   zonaAtual = z;
   configurarPorZona(z);
   const e = z === 'jornada' ? estadoJornada(pJ) : z === 'cs' ? estadoCs() : z === 'engaste' ? estadoEngaste(pE)
-    : z === 'colecao' ? estadoColecao(pC) : z === 'monte' ? estadoMonte() : estadoVisita();
+    : z === 'oficio' ? estadoOficio(pO) : z === 'onde' ? estadoOnde() : z === 'colecao' ? estadoColecao(pC) : z === 'relapidar' ? estadoRelapidar(pR) : z === 'monte' ? estadoMonte() : estadoVisita();
+  if (z !== 'oficio') Object.assign(e, OFICIO_FIM);
+  const amb = z === 'onde' ? ambienteDe(pW) : 'estudio';
+  pedra.ambiente(amb);
+  document.body.classList.toggle('noite', amb === 'vela');
+  document.body.classList.toggle('topo-solido', z === 'monte' || z === 'visita');
   if (z === 'cs') {
     // sem ponteiro, a lupa fica sobre a coroa (onde tem mais brilho), não no centro liso da mesa
     const c = pedra.centroTela();
@@ -388,7 +487,10 @@ function aplicar() {
 ScrollTrigger.create({ trigger: '.jornada', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pJ = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.cs', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pCs = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.engaste', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pE = s.progress; aplicar(); } });
+ScrollTrigger.create({ trigger: '.oficio', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pO = s.progress; aplicar(); } });
+ScrollTrigger.create({ trigger: '.onde', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pW = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.colecao', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pC = s.progress; aplicar(); } });
+ScrollTrigger.create({ trigger: '.relapidar', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pR = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.monte', start: 'top bottom', end: 'bottom top', onUpdate: aplicar });
 ScrollTrigger.create({ trigger: '.visita', start: 'top bottom', end: 'bottom top', onUpdate: aplicar });
 mmCel.addEventListener('change', aplicar);
