@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { NB, vert, frag, metalVert, metalFrag, sombraVert, sombraFrag } from './pedra.shaders.js';
+import { NB, YPAV, vert, frag, metalVert, metalFrag, sombraVert, sombraFrag } from './pedra.shaders.js';
 import { criarAneis, MED } from './anel.js';
+import { planosPrincesa, geometriaPrincesa } from './lapidacoes.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
 
@@ -68,7 +69,14 @@ export const PEDRAS = {
   esmeralda: { ior: ior3(1.576, 0.012), f0: f0(1.576), abs: new THREE.Vector3(2.4, 0.32, 1.7), tom: new THREE.Vector3(0.55, 1, 0.68) },
   safira: { ior: ior3(1.766, 0.018), f0: f0(1.766), abs: new THREE.Vector3(2.3, 1.25, 0.16), tom: new THREE.Vector3(0.55, 0.72, 1) },
   rubi: { ior: ior3(1.766, 0.018), f0: f0(1.766), abs: new THREE.Vector3(0.1, 2.6, 1.4), tom: new THREE.Vector3(1, 0.5, 0.56) },
+  // brasileiras
+  aguamarinha: { ior: ior3(1.577, 0.014), f0: f0(1.577), abs: new THREE.Vector3(0.5, 0.1, 0.04), tom: new THREE.Vector3(0.72, 0.95, 1) },
+  ametista: { ior: ior3(1.544, 0.013), f0: f0(1.544), abs: new THREE.Vector3(0.42, 1.25, 0.14), tom: new THREE.Vector3(0.85, 0.6, 1) },
+  morganita: { ior: ior3(1.585, 0.014), f0: f0(1.585), abs: new THREE.Vector3(0.015, 0.24, 0.17), tom: new THREE.Vector3(1, 0.8, 0.76) },
 };
+// tamanho da pedra: o diâmetro cresce com a raiz cúbica do peso
+export const QUILATES = { '0.5': Math.cbrt(0.5 / 1.02), '1.0': 1, '1.5': Math.cbrt(1.5 / 1.02) };
+const OVAL = [1.28, 0.84];
 export const METAIS = {
   amarelo: new THREE.Vector3(1.0, 0.74, 0.33),
   branco: new THREE.Vector3(0.8, 0.79, 0.77),
@@ -206,20 +214,37 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     uDesbaste: { value: 0 },
     uFacet: { value: 0 },
     uPolish: { value: 0 },
+    uPav: { value: 1 }, uAmarelo: { value: 0 }, uIncl: { value: 0 },
     ...tipo, uExpo, uCobre,
     ...caixas,
+  };
+  // 4 Cs: planos do pavilhão esticados em y em volta da base da cinta (mesma conta do vertex shader)
+  const planosPav = planos.map((p) => p.clone());
+  let pavFeito = 1;
+  const esticarPavilhao = (s) => {
+    planos.forEach((p, i) => {
+      if (p.y > -0.01) { planosPav[i].copy(p); return; }      // coroa, mesa e cinta não mudam
+      const ny = p.y / s;
+      const L = Math.hypot(p.x, ny, p.z);
+      planosPav[i].set(p.x / L, ny / L, p.z / L, (p.w - p.y * YPAV * (1 - 1 / s)) / L);
+    });
+    pavFeito = s;
   };
   const pedra = new THREE.Mesh(geometriaPedra(dados), new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag(np, movel ? 4 : 5), uniforms: uni }));
 
   // pedras secundárias (laterais e pedrinhas do aparador): já polidas, geometria simples
   const geoP = geometriaPedra(dadosP);
-  const fragP = frag(np, movel ? 3 : 4);
+  // mesmo código da pedra principal = mesmo programa compilado (compilar shader de joia é caro)
+  const fragP = frag(np, movel ? 4 : 5);
   const gemas = [{ mesh: pedra, u: uni }];
+  // pedrinhas de acompanhamento são sempre diamante (como na joalheria de verdade)
+  const tipoDiamante = { uIor: { value: PEDRAS.diamante.ior.clone() }, uF0: { value: PEDRAS.diamante.f0 }, uAbs: { value: new THREE.Vector3() } };
   const criarGema = () => {
     const u = {
-      uPlanos: uni.uPlanos, uCamObj: { value: new THREE.Vector3() }, uObjToEnv: { value: new THREE.Matrix3() },
+      uPlanos: { value: planos }, uCamObj: { value: new THREE.Vector3() }, uObjToEnv: { value: new THREE.Matrix3() },
       uDesbaste: { value: 1 }, uFacet: { value: 99 }, uPolish: { value: 1 },
-      ...tipo, uExpo, uCobre, ...caixas,
+      uPav: { value: 1 }, uAmarelo: { value: 0 }, uIncl: { value: 0 },
+      ...tipoDiamante, uExpo, uCobre, ...caixas,
     };
     const m = new THREE.Mesh(geoP, new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: fragP, uniforms: u }));
     gemas.push({ mesh: m, u });
@@ -240,11 +265,21 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   const matMetal = new THREE.ShaderMaterial({ vertexShader: metalVert, fragmentShader: metalFrag, uniforms: metalUni });
   const aneis = criarAneis({ matMetal, criarGema });
   metalUni.uPivo.value.copy(aneis.PIVO);
+  // as pedrinhas guardam a escala base (para entrar e sair crescendo)
+  aneis.meia.children.forEach((p) => { p.userData.base = p.scale.x; });
+
+  // lapidações da pedra principal: redonda (a da jornada), oval (redonda esticada) e princesa (planos próprios)
+  const geoRedonda = pedra.geometry;
+  const princesa = geometriaPrincesa(planosPrincesa(), np);
+  let formaAtual = 'redonda';
+  const centro = new THREE.Group();    // escala de quilate/oval da pedra principal (a cabeça acompanha)
+  centro.add(pedra);
+  const escPedra = new THREE.Vector3(1, 1, 1), escAlvo = new THREE.Vector3(1, 1, 1);
 
   const inclina = new THREE.Group();   // inclinação (x)
   const gira = new THREE.Group();      // giro (y)
   const posto = new THREE.Group();     // posição/escala na tela
-  gira.add(pedra, aneis.solitario, aneis.aparador);
+  gira.add(centro, aneis.solitario, aneis.aparador);
   inclina.add(gira); posto.add(inclina);
   cena.add(posto);
 
@@ -284,15 +319,47 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     cena.add(copia);
   }
 
+  // ---------- lupa (4 Cs): a mesma cena ampliada num recorte da câmera, desenhada num círculo ----------
+  const rtLupa = new THREE.WebGLRenderTarget(4, 4);
+  const cenaLupa = new THREE.Scene();
+  const lupaUni = { uT: { value: rtLupa.texture }, uC: { value: new THREE.Vector2() }, uS: { value: new THREE.Vector2() }, uA: { value: 0 }, uCobre: { value: hex(0xa4471f) } };
+  const lupa = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    vertexShader: 'uniform vec2 uC, uS; varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(uC + position.xy * uS, 0.0, 1.0); }',
+    fragmentShader: `precision highp float; uniform sampler2D uT; uniform float uA; uniform vec3 uCobre; varying vec2 vUv;
+      void main(){
+        float d = length(vUv * 2.0 - 1.0);
+        if (d > 1.0) discard;
+        float w = fwidth(d);
+        vec3 c = texture2D(uT, vUv).rgb * (1.0 - 0.18 * smoothstep(0.7, 0.98, d));   // vidro escurece na borda
+        // reflexo do vidro: um arco claro no alto à esquerda
+        vec2 q = vUv * 2.0 - 1.0;
+        float arco = smoothstep(0.08, 0.0, abs(length(q - vec2(0.18, -0.18)) - 0.78)) * smoothstep(0.1, 0.6, -q.x + q.y);
+        c = mix(c, vec3(1.0), arco * 0.35);
+        float aro = smoothstep(0.9 - w, 0.9, d);                                     // aro de cobre
+        c = mix(c, uCobre * (0.8 + 0.4 * (1.0 - vUv.y)), aro);
+        gl_FragColor = vec4(c, uA * (1.0 - smoothstep(1.0 - w * 1.5, 1.0, d)));
+      }`,
+    uniforms: lupaUni, transparent: true, depthTest: false, depthWrite: false,
+  }));
+  lupa.frustumCulled = false;
+  cenaLupa.add(lupa);
+  const papelCor = new THREE.Color(0xe2ddd4);
+
   // ---------- estado (o main.js escreve, o loop persegue) ----------
   const alvoE = {
     desbaste: 0, facet: 0, polish: 0, inclina: 0.32, x: 0, y: 0, escala: 1, giroVel: 0.18, luzX: 0, luzY: 0,
-    anel: 0, abre: 1, tres: 0, apar: 0, luzParede: 1,
+    anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 1,
+    // 4 Cs
+    pav: 1, amarelo: 0, incl: 0, ct4: 1, lupa: 0, lupaX: 0, lupaY: 0, lupaR: 120,
   };
   const atual = { ...alvoE };
-  const CHAVES = ['desbaste', 'facet', 'polish', 'inclina', 'x', 'y', 'escala', 'giroVel', 'anel', 'abre', 'tres', 'apar', 'luzParede'];
+  const CHAVES = ['desbaste', 'facet', 'polish', 'inclina', 'x', 'y', 'escala', 'giroVel', 'anel', 'abre', 'halo', 'meia', 'apar', 'luzParede',
+    'pav', 'amarelo', 'incl', 'ct4', 'lupa', 'lupaR'];
   // configurador: alvo e atual de metal e pedra (as cores atravessam suavemente)
-  const cfgAlvo = { metal: METAIS.branco.clone(), ior: PEDRAS.diamante.ior.clone(), f0: PEDRAS.diamante.f0, abs: new THREE.Vector3(), tom: new THREE.Vector3(1, 1, 1) };
+  const cfgAlvo = {
+    metal: METAIS.branco.clone(), ior: PEDRAS.diamante.ior.clone(), f0: PEDRAS.diamante.f0, abs: new THREE.Vector3(), tom: new THREE.Vector3(1, 1, 1),
+    forma: 'redonda', ct: 1, rugo: 0.1,
+  };
   const cfg = { tom: new THREE.Vector3(1, 1, 1) };
   let giro = 0.6;
   const envRot = new THREE.Matrix4();
@@ -314,6 +381,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
   addEventListener('resize', tamanho);
 
   const segue = (k, f) => { atual[k] += (alvoE[k] - atual[k]) * f; };
+  const visivelDe = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const suave = (t) => t * t * (3 - 2 * t);
 
   function quadro(dt, desenhar = true) {
@@ -339,14 +407,54 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     uni.uFacet.value = atual.facet;
     uni.uPolish.value = atual.polish;
 
-    // anel: sobe de baixo; garras fecham; laterais e aparador entram
+    metalUni.uRugo.value += (cfgAlvo.rugo - metalUni.uRugo.value) * fc;
+    segue('lupaX', Math.min(1, dt * 12)); segue('lupaY', Math.min(1, dt * 12));
+    uni.uAmarelo.value = atual.amarelo;
+    uni.uIncl.value = atual.incl;
+    uni.uPav.value = formaAtual === 'redonda' ? atual.pav : 1;
+
+    // lapidação e quilate só valem com a pedra pronta (na jornada ela é sempre a redonda de 1 ct)
+    const pronta = atual.desbaste > 0.995 && atual.facet > 56.5 && atual.polish > 0.99;
+    const forma = pronta ? cfgAlvo.forma : 'redonda';
+    if (forma !== formaAtual) {
+      const prin = forma === 'princesa';
+      pedra.geometry = prin ? princesa.geo : geoRedonda;
+      uni.uPlanos.value = prin ? princesa.planos : planos;
+      aneis.formarHalo(forma);
+      // troca com um "pulo" de escala, para não parecer um corte seco
+      escPedra.multiplyScalar(0.82);
+      formaAtual = forma;
+    }
+    if (formaAtual === 'redonda') {
+      const pv = uni.uPav.value;
+      if (Math.abs(pv - 1) < 0.002) uni.uPlanos.value = planos;
+      else {
+        if (Math.abs(pv - pavFeito) > 0.002) esticarPavilhao(pv);
+        uni.uPlanos.value = planosPav;
+      }
+    }
+    const s = (pronta ? cfgAlvo.ct : 1) * atual.ct4;
+    escAlvo.set(s, s, s);
+    if (forma === 'oval') { escAlvo.x *= OVAL[0]; escAlvo.z *= OVAL[1]; }
+    escPedra.lerp(escAlvo, Math.min(1, dt * 6));
+    // a ponta da pedra fica no mesmo lugar (a pedra maior sobe, a menor desce até o aro)
+    const dy = MED.culet * (1 - escPedra.y);
+    centro.scale.copy(escPedra); centro.position.y = dy;
+    aneis.cabecaG.scale.copy(escPedra); aneis.cabecaG.position.y = dy;
+
+    // anel: sobe de baixo; garras fecham; halo, meia aliança e aparador entram
     const an = suave(Math.min(1, Math.max(0, atual.anel)));
     aneis.solitario.visible = an > 0.002;
     aneis.solitario.position.y = (1 - an) * -9;
     metalUni.uAbre.value = Math.min(1, Math.max(0, atual.abre));
-    const t3 = suave(Math.min(1, Math.max(0, atual.tres)));
-    aneis.laterais.visible = t3 > 0.002;
-    aneis.laterais.children.forEach((p) => p.scale.setScalar(Math.max(1e-4, p.userData.base * t3)));
+    const seis = alvoE.seis > 0.5 && forma !== 'princesa';   // princesa leva 4 garras nos cantos
+    aneis.cab4.visible = !seis; aneis.cab6.visible = seis;
+    const th = suave(Math.min(1, Math.max(0, atual.halo)));
+    aneis.halo.visible = th > 0.002;
+    aneis.halo.scale.setScalar(Math.max(1e-4, th));
+    const tm = suave(Math.min(1, Math.max(0, atual.meia)));
+    aneis.meia.visible = tm > 0.002;
+    aneis.meia.children.forEach((p) => p.scale.setScalar(Math.max(1e-4, p.userData.base * tm)));
     const ap = suave(Math.min(1, Math.max(0, atual.apar)));
     aneis.aparador.visible = ap > 0.002 && an > 0.5;
     aneis.aparador.position.set(0, (1 - ap) * -8, 0.42);   // sobe de baixo, como o aro no engaste
@@ -357,7 +465,7 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
     envRot.makeRotationFromEuler(tmpE).invert();
     metalUni.uMundoEnv.value.setFromMatrix4(envRot);
     for (const g of gemas) {
-      if (!g.mesh.visible) continue;
+      if (!visivelDe(g.mesh)) continue;
       tmpM.copy(g.mesh.matrixWorld).invert();
       g.u.uCamObj.value.copy(camera.position).applyMatrix4(tmpM);
       tmpM.extractRotation(g.mesh.matrixWorld).premultiply(envRot);
@@ -397,6 +505,31 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
       renderer.setRenderTarget(null);
     }
     renderer.render(cena, camera);
+
+    // lupa: recorte da câmera em volta do ponteiro, ampliado 3x, sem a parede (fundo papel)
+    if (atual.lupa > 0.01) {
+      const W = alvo.clientWidth || innerWidth, Ht = alvo.clientHeight || innerHeight;
+      const R = atual.lupaR, zoom = 1.9, w = (2 * R) / zoom;
+      const lado = Math.max(4, Math.round(2 * R * renderer.getPixelRatio()));
+      if (rtLupa.width !== lado) rtLupa.setSize(lado, lado);
+      camera.setViewOffset(W, Ht, atual.lupaX - w / 2, atual.lupaY - w / 2, w, w);
+      const copia = cena.children.find((o) => o.renderOrder === -10);
+      if (copia) copia.visible = false;
+      renderer.setClearColor(papelCor, 1);
+      renderer.setRenderTarget(rtLupa);
+      renderer.clear();
+      renderer.render(cena, camera);
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(0x000000, 0);
+      if (copia) copia.visible = true;
+      camera.clearViewOffset();
+      lupaUni.uC.value.set((atual.lupaX / W) * 2 - 1, 1 - (atual.lupaY / Ht) * 2);
+      lupaUni.uS.value.set((R / W) * 2, (R / Ht) * 2);
+      lupaUni.uA.value = Math.min(1, atual.lupa);
+      renderer.autoClear = false;
+      renderer.render(cenaLupa, camera);
+      renderer.autoClear = true;
+    }
   }
 
   // ---------- loop (pausa fora da tela e com a aba escondida) ----------
@@ -427,29 +560,54 @@ export async function criarPedra(alvo, { movel = false, parede = true } = {}) {
 
   // ---------- aquecimento: compila e desenha com tudo ligado (inclusive os anéis) ----------
   async function aquecer() {
-    const tudo = { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, tres: 1, apar: 1 };
+    const tudo = { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 1, meia: 1, apar: 1, lupa: 1, lupaX: 200, lupaY: 200 };
     Object.assign(atual, tudo);
     quadro(0.016, false);                          // só posiciona (deixa tudo visível)
     await renderer.compileAsync(cena, camera);     // compila em paralelo, sem travar a página
     await renderer.compileAsync(cenaParede, camera);
+    await renderer.compileAsync(cenaLupa, camera);
     quadro(0.016);
-    Object.assign(atual, { desbaste: 0, facet: 0, polish: 0, anel: 0, abre: 1, tres: 0, apar: 0 });
+    Object.assign(atual, { desbaste: 0, facet: 0, polish: 0, anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, lupa: 0 });
     quadro(0.016);
+  }
+
+  // a lupa desenha numa textura: os materiais ganham outra versão compilada.
+  // Roda depois que o site abre (em paralelo, sem travar); a lupa só aparece bem mais abaixo.
+  async function aquecerLupa() {
+    const antes = { ...atual };
+    Object.assign(atual, { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo: 1, meia: 1, apar: 1 });
+    quadro(0, false);
+    rtLupa.setSize(64, 64);
+    renderer.setRenderTarget(rtLupa);
+    await renderer.compileAsync(cena, camera);
+    renderer.setRenderTarget(null);
+    Object.assign(atual, antes);
+    quadro(0, false);
   }
 
   return {
     alvo: alvoE,
+    aquecerLupa,
     nomes: dados.nomes,
     msGeometria: dados.ms,
     aquecer,
     definir(e) { Object.assign(alvoE, e); },
     pular(e) { Object.assign(alvoE, e); Object.assign(atual, e); },
-    configurar({ metal, pedra: p }) {
+    configurar({ metal, pedra: p, lapidacao, quilate, acabamento }) {
       if (metal && METAIS[metal]) cfgAlvo.metal.copy(METAIS[metal]);
+      if (lapidacao) cfgAlvo.forma = lapidacao;
+      if (quilate && QUILATES[quilate]) cfgAlvo.ct = QUILATES[quilate];
+      if (acabamento) cfgAlvo.rugo = acabamento === 'escovado' ? 0.3 : 0.1;
       if (p && PEDRAS[p]) {
         const P = PEDRAS[p];
         cfgAlvo.ior.copy(P.ior); cfgAlvo.f0 = P.f0; cfgAlvo.abs.copy(P.abs); cfgAlvo.tom.copy(P.tom);
       }
+    },
+    // onde a pedra está na tela (px), para a lupa começar em cima dela
+    centroTela() {
+      tmpV.set(0, 0, 0).applyMatrix4(pedra.matrixWorld).project(camera);
+      const W = alvo.clientWidth || innerWidth, Ht = alvo.clientHeight || innerHeight;
+      return { x: (tmpV.x * 0.5 + 0.5) * W, y: (0.5 - tmpV.y * 0.5) * Ht };
     },
     // desenha um quadro e devolve a imagem (usado para gerar a imagem de quem não tem WebGL)
     retrato() { quadro(0.016); return renderer.domElement.toDataURL('image/png'); },

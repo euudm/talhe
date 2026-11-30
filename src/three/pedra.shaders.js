@@ -2,6 +2,13 @@
 // (softboxes por função, sem cubemap, sem PMREM) e girado pelo mouse via uObjToEnv.
 
 export const NB = 16; // caixas de luz/cartões do estúdio
+export const YPAV = 0.2629; // base da cinta do brilhante: abaixo dela é pavilhão
+
+// inclusões (4 Cs, pureza): centro xyz e limiar de aparição w (aparecem conforme uIncl passa do limiar)
+export const INCLUSOES = [
+  [0.18, 0.05, 0.12, 0.0], [-0.22, -0.08, -0.1, 0.2], [0.05, -0.25, -0.18, 0.4],
+  [-0.1, 0.12, 0.28, 0.55], [0.3, -0.12, -0.22, 0.7], [-0.28, 0.02, 0.05, 0.85],
+];
 
 export const ambienteGLSL = /* glsl */ `
 uniform vec4 uBoxC[${NB}];   // xyz: direção do centro, w: intensidade (negativa = cartão preto)
@@ -56,6 +63,7 @@ attribute float aBorda;
 
 uniform float uDesbaste;
 uniform float uFacet;
+uniform float uPav;      // 4 Cs: profundidade do pavilhão (1 = ideal, >1 fundo, <1 raso)
 
 varying vec3 vObj;
 varying vec3 vN;
@@ -72,6 +80,8 @@ void main(){
   vec3 p = mix(aBru, pf, uDesbaste);
   vec3 nf = normalize(mix(aPreN, normal, c));
   vN = normalize(mix(aBruN, nf, uDesbaste));
+  // pavilhão esticado em volta da base da cinta (os planos do raio são ajustados igual no JS)
+  if (p.y < ${YPAV.toFixed(4)}) { p.y = ${YPAV.toFixed(4)} + (p.y - ${YPAV.toFixed(4)}) * uPav; vN = normalize(vec3(vN.x, vN.y / uPav, vN.z)); }
   vObj = p;
   vBru = aBru;
   vCorte = c;
@@ -96,6 +106,8 @@ uniform float uFacet;
 uniform vec3 uIor;
 uniform float uF0;      // reflexão de frente (depende do índice de refração)
 uniform vec3 uAbs;      // absorção por unidade de caminho (0 = diamante incolor)
+uniform float uAmarelo; // 4 Cs, cor: 0 = D (incolor) .. 1 = K (amarelada)
+uniform float uIncl;    // 4 Cs, pureza: 0 = IF .. 1 = I1
 uniform float uExpo;
 uniform vec3 uCobre;
 
@@ -108,6 +120,8 @@ varying float vBorda;
 varying float vOrdem;
 
 ${ambienteGLSL}
+
+const vec4 INC[${INCLUSOES.length}] = vec4[](${INCLUSOES.map((v) => `vec4(${v.map((x) => x.toFixed(3)).join(', ')})`).join(', ')});
 
 float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float ruido(vec3 x){
@@ -140,8 +154,21 @@ vec3 joia(vec3 p, vec3 N, vec3 V){
         if (t < tMin) { tMin = t; nHit = pl.xyz; }
       }
     }
+    // inclusões: pontinhos escuros (cristais) e claros (nuvens) que o raio atravessa
+    if (uIncl > 0.0) {
+      for (int k = 0; k < ${INCLUSOES.length}; k++) {
+        vec4 inc = INC[k];
+        float r = 0.075 * smoothstep(inc.w, inc.w + 0.2, uIncl) * (0.6 + 0.4 * uIncl);
+        if (r <= 0.0) continue;
+        float tt = clamp(dot(inc.xyz - pos, dir), 0.0, tMin);
+        float dd = length(pos + dir * tt - inc.xyz);
+        float m = 1.0 - smoothstep(r * 0.55, r, dd);
+        if (mod(float(k), 2.0) < 0.5) thr *= 1.0 - 0.92 * m;
+        else { cor += thr * m * 0.35; thr *= 1.0 - 0.5 * m; }
+      }
+    }
     pos += dir * tMin;
-    thr *= exp(-uAbs * tMin);   // pedra de cor: o caminho dentro dela tinge a luz
+    thr *= exp(-(uAbs + uAmarelo * vec3(0.0, 0.09, 0.42)) * tMin);   // pedra de cor (e o amarelado da cor K)
     // saída por canal: vermelho e azul refratam em ângulos diferentes (o verde fica entre os dois)
     vec3 oR = refract(dir, -nHit, uIor.r);
     vec3 oG = refract(dir, -nHit, uIor.g);

@@ -76,16 +76,27 @@ function argola(raio, tubo, y) {
   return g;
 }
 
-// cabeça de 4 garras + cesto, para uma pedra de raio 1 (escala pelo grupo)
-function cabeca(geoGarra, geoCesto, mat) {
+// cabeça de n garras + cesto, para uma pedra de raio 1 (escala pelo grupo)
+function cabeca(geoGarra, geoCesto, mat, n = 4) {
   const g = new THREE.Group();
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(geoGarra, mat);
-    m.rotation.y = Math.PI / 4 + (i * Math.PI) / 2;
+    m.rotation.y = Math.PI / n + (i * 2 * Math.PI) / n;
     g.add(m);
   }
   g.add(new THREE.Mesh(geoCesto, mat));
   return g;
+}
+
+// pedrinha cravada: pivô posicionado/girado, gema escalada dentro
+function cravar(grupo, criarGema, pos, rotZ, rotX, esc) {
+  const piv = new THREE.Group();
+  piv.position.copy(pos);
+  piv.rotation.set(rotX, 0, rotZ);
+  piv.scale.setScalar(esc);
+  piv.add(criarGema());
+  grupo.add(piv);
+  return piv;
 }
 
 /**
@@ -101,26 +112,60 @@ export function criarAneis({ matMetal, criarGema }) {
   const aroS = new THREE.Mesh(aro(MED.ri, MED.esp, MED.larg), matMetal);
   aroS.position.y = MED.yc;
   solitario.add(aroS);
-  const cab = cabeca(geoGarra, geoCesto, matMetal);
-  solitario.add(cab);
+  // cabeça da pedra principal: recebe a mesma escala da pedra (quilate, oval)
+  const cabecaG = new THREE.Group();
+  const cab4 = cabeca(geoGarra, geoCesto, matMetal, 4);
+  const cab6 = cabeca(geoGarra, geoCesto, matMetal, 6);
+  cab6.visible = false;
+  cabecaG.add(cab4, cab6);
+  solitario.add(cabecaG);
 
-  // ---- três pedras: duas laterais de 0,55 com cabeça própria ----
-  const laterais = new THREE.Group();
-  const sLat = 0.55;
-  const phi = 0.52;                       // ângulo no aro a partir do topo: encostadas na pedra do meio
-  const dist = MED.ri + MED.esp + (-MED.culet) * sLat + 0.06;
-  for (const lado of [-1, 1]) {
-    const piv = new THREE.Group();
-    piv.position.set(Math.sin(phi) * dist * lado, MED.yc + Math.cos(phi) * dist, 0);
-    piv.rotation.z = -phi * lado;
-    piv.scale.setScalar(sLat);
-    piv.add(cabeca(geoGarra, geoCesto, matMetal));
-    const gema = criarGema();
-    piv.add(gema);
-    piv.userData.base = sLat;
-    laterais.add(piv);
+  // ---- halo: auréola de 16 pedrinhas em volta da cinta, sobre um aro fino ----
+  const halo = new THREE.Group();
+  const haloRedondo = new THREE.Mesh(argola(1.2, 0.07, MED.cinta - 0.16), matMetal);
+  // halo quadrado (para a princesa): tubo fechado num quadrado de cantos arredondados
+  const q = 0.98, cq = 0.22;
+  const cantos = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    const cx = Math.sign(Math.cos(a)) * (q - cq), cz = Math.sign(Math.sin(a)) * (q - cq);
+    for (let k = 0; k <= 4; k++) {
+      const t = a - Math.PI / 4 + (k / 4) * (Math.PI / 2);
+      cantos.push(new THREE.Vector3(cx + Math.cos(t) * cq, MED.cinta - 0.16, cz + Math.sin(t) * cq));
+    }
   }
-  solitario.add(laterais);
+  const haloQuadrado = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cantos, true), 120, 0.07, 8, true), matMetal);
+  halo.add(haloRedondo, haloQuadrado);
+  const pedrasHalo = [];
+  const NH = 24;
+  for (let i = 0; i < NH; i++) pedrasHalo.push(cravar(halo, criarGema, new THREE.Vector3(), 0, 0, 0.14));
+  cabecaG.add(halo);
+  // posiciona a auréola conforme a lapidação (círculo ou quadrado)
+  const formarHalo = (forma) => {
+    const quad = forma === 'princesa';
+    haloRedondo.visible = !quad; haloQuadrado.visible = quad;
+    pedrasHalo.forEach((p, i) => {
+      const a = (i / NH) * Math.PI * 2;
+      let x = Math.cos(a), z = Math.sin(a), r = 1.22;
+      if (quad) { const m = Math.max(Math.abs(x), Math.abs(z)); r = q / m; }
+      p.position.set(x * r, MED.cinta - 0.1, z * r);
+      p.rotation.set(0, -a, 0);
+      p.rotateZ(-0.35);                    // mesa levemente virada para fora
+    });
+  };
+  formarHalo('redonda');
+
+  // ---- meia aliança: pedrinhas cravadas na metade de cima do aro ----
+  const meia = new THREE.Group();
+  const sM = 0.085;
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 7; i++) {
+      const a = lado * (0.36 + i * 0.13);
+      const r = MED.ri + MED.esp + (-MED.culet) * sM * 0.35;
+      cravar(meia, criarGema, new THREE.Vector3(Math.sin(a) * r, MED.yc + Math.cos(a) * r, 0), -a, 0, sM);
+    }
+  }
+  solitario.add(meia);
 
   // ---- aparador: aro fino na frente com 9 pedrinhas em trilho ----
   const aparador = new THREE.Group();
@@ -149,5 +194,5 @@ export function criarAneis({ matMetal, criarGema }) {
   }
   aparador.position.z = 0.42;
 
-  return { solitario, laterais, aparador, cabecaPrincipal: cab, PIVO };
+  return { solitario, cabecaG, cab4, cab6, halo, formarHalo, meia, aparador, PIVO };
 }

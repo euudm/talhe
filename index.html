@@ -47,7 +47,6 @@
           <li><b>II</b><span>desbaste</span></li>
           <li><b>III</b><span>facetas</span></li>
           <li><b>IV</b><span>polimento</span></li>
-          <li><b>V</b><span>engaste</span></li>
         </ol>
 
         <div class="contador" aria-live="off">
@@ -94,10 +93,74 @@
           <p class="dica dica-luz"><span class="js-dica-luz">mova o mouse para girar a luz</span></p>
         </div>
 
+      </div>
+    </section>
+
+    <section id="quatro-cs" class="cs" aria-labelledby="cs-titulo">
+      <div class="cs-palco">
+        <div class="veu" aria-hidden="true"></div>
+        <header class="cs-topo">
+          <p class="eyebrow">V · os 4 Cs</p>
+          <h2 id="cs-titulo" class="cs-titulo">Pegue a lupa.</h2>
+          <p class="cs-dica js-dica-lupa">passe o mouse sobre a pedra</p>
+        </header>
+        <ol class="cs-passos">
+          <li class="c-passo" data-c="cor">
+            <p class="peca-num">1 de 4 · cor</p>
+            <h3>Cor</h3>
+            <p>Diamante bom é quase sem cor. De D a K, cada letra deixa entrar um pouco de amarelo. Arraste e veja a luz esquentar.</p>
+            <div class="escala">
+              <input type="range" class="js-c" data-c="cor" min="0" max="1" step="0.01" value="0" aria-label="Cor, de D a K" />
+              <div class="escala-rotulos" aria-hidden="true"><span>D</span><span>F</span><span>H</span><span>K</span></div>
+            </div>
+            <p class="c-nota js-nota" data-c="cor">D · incolor</p>
+          </li>
+          <li class="c-passo" data-c="pureza">
+            <p class="peca-num">2 de 4 · pureza</p>
+            <h3>Pureza</h3>
+            <p>Quase toda pedra tem marcas de nascença: cristais, nuvens, plumas. Com a lupa dá para achar. Quanto menos marcas, mais rara.</p>
+            <div class="escala">
+              <input type="range" class="js-c" data-c="pureza" min="0" max="1" step="0.01" value="0" aria-label="Pureza, de IF a I1" />
+              <div class="escala-rotulos" aria-hidden="true"><span>IF</span><span>VVS</span><span>VS</span><span>SI</span><span>I1</span></div>
+            </div>
+            <p class="c-nota js-nota" data-c="pureza">IF · sem marcas na lupa</p>
+          </li>
+          <li class="c-passo" data-c="quilate">
+            <p class="peca-num">3 de 4 · quilate</p>
+            <h3>Quilate</h3>
+            <p>Quilate é peso, não tamanho. Uma pedra de 2 ct não parece o dobro de uma de 1 ct: parece só uns 26% maior.</p>
+            <div class="escala">
+              <input type="range" class="js-c" data-c="quilate" min="0" max="1" step="0.01" value="0.34" aria-label="Quilate, de 0,5 a 2 ct" />
+              <div class="escala-rotulos" aria-hidden="true"><span>0,5</span><span>1</span><span>1,5</span><span>2 ct</span></div>
+            </div>
+            <p class="c-nota js-nota" data-c="quilate">1,02 ct · 6,5 mm</p>
+          </li>
+          <li class="c-passo" data-c="corte">
+            <p class="peca-num">4 de 4 · lapidação</p>
+            <h3>Lapidação</h3>
+            <p>O único C que depende da bancada. Pavilhão raso ou fundo demais e a luz escapa: a pedra apaga. No ângulo certo, ela volta toda para o seu olho.</p>
+            <div class="escala">
+              <input type="range" class="js-c" data-c="corte" min="-1" max="1" step="0.01" value="0" aria-label="Profundidade do pavilhão, de raso a fundo" />
+              <div class="escala-rotulos" aria-hidden="true"><span>raso</span><span>ideal</span><span>fundo</span></div>
+            </div>
+            <p class="c-nota js-nota" data-c="corte">excelente · a luz volta pela mesa</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="engaste" class="engaste" aria-label="O engaste da pedra no anel">
+      <div class="engaste-palco">
+        <div class="veu" aria-hidden="true"></div>
         <div class="batida b-engaste">
-          <p class="num">V · engaste</p>
+          <p class="num">VI · engaste</p>
           <h2>Quatro garras, nenhuma cola.</h2>
           <p>O aro sobe até a pedra e as garras dobram uma a uma sobre a coroa. Seguram firme e quase não aparecem, porque quem tem que brilhar é ela.</p>
+        </div>
+        <div class="contador contador-engaste" aria-hidden="true">
+          <p class="contador-num"><span class="js-garras">0</span><small> de 4 garras</small></p>
+          <p class="contador-nome">engaste</p>
+          <p class="contador-medida">aro em ouro branco 18k</p>
         </div>
       </div>
     </section>
@@ -106,7 +169,7 @@
       <div class="colecao-palco">
         <div class="veu" aria-hidden="true"></div>
         <header class="colecao-topo">
-          <p class="eyebrow">VI · coleção</p>
+          <p class="eyebrow">VII · coleção</p>
           <h2 id="colecao-titulo" class="colecao-titulo">Três anéis, uma bancada.</h2>
         </header>
         <ol class="pecas">
@@ -117,10 +180,10 @@
             <p class="peca-ficha">diamante 1,02 ct · aro de 2,2 mm · sob encomenda</p>
           </li>
           <li class="peca" data-peca="1">
-            <p class="peca-num">02 / 03 · três pedras</p>
-            <h3>Trio</h3>
-            <p>A pedra do meio é a da bancada. As duas do lado, de 0,30 ct, foram cortadas na mesma semana para conversar com ela.</p>
-            <p class="peca-ficha">1,02 ct + 2 × 0,30 ct · garras em par</p>
+            <p class="peca-num">02 / 03 · halo</p>
+            <h3>Auréola</h3>
+            <p>Vinte e quatro pedrinhas em volta da cinta fazem a pedra do meio parecer maior do que é. Ninguém nota o truque, só o brilho.</p>
+            <p class="peca-ficha">1,02 ct + 24 × 0,01 ct · halo em ouro</p>
           </li>
           <li class="peca" data-peca="2">
             <p class="peca-num">03 / 03 · aparador</p>
@@ -135,22 +198,46 @@
 
     <section id="monte" class="monte" aria-labelledby="monte-titulo">
       <form class="monte-painel" onsubmit="return false">
-        <p class="eyebrow">VII · monte o seu</p>
+        <p class="eyebrow">VIII · monte o seu</p>
         <h2 id="monte-titulo">Agora a escolha é sua.</h2>
 
         <fieldset class="opcoes">
           <legend>Modelo</legend>
-          <label><input type="radio" name="modelo" value="solitario" checked /><span>Solitário</span></label>
-          <label><input type="radio" name="modelo" value="tres" /><span>Três pedras</span></label>
+          <label><input type="radio" name="modelo" value="solitario" checked /><span>Solitário 4 garras</span></label>
+          <label><input type="radio" name="modelo" value="seis" /><span>Solitário 6 garras</span></label>
+          <label><input type="radio" name="modelo" value="halo" /><span>Halo</span></label>
+          <label><input type="radio" name="modelo" value="meia" /><span>Meia aliança</span></label>
           <label><input type="radio" name="modelo" value="aparador" /><span>Com aparador</span></label>
         </fieldset>
 
-        <fieldset class="opcoes">
-          <legend>Metal</legend>
-          <label><input type="radio" name="metal" value="branco" checked /><span><i class="amostra m-branco"></i>Ouro branco</span></label>
-          <label><input type="radio" name="metal" value="amarelo" /><span><i class="amostra m-amarelo"></i>Ouro amarelo</span></label>
-          <label><input type="radio" name="metal" value="rose" /><span><i class="amostra m-rose"></i>Ouro rosé</span></label>
-        </fieldset>
+        <div class="opcoes-par">
+          <fieldset class="opcoes">
+            <legend>Lapidação</legend>
+            <label><input type="radio" name="lapidacao" value="redonda" checked /><span>Redonda</span></label>
+            <label><input type="radio" name="lapidacao" value="oval" /><span>Oval</span></label>
+            <label><input type="radio" name="lapidacao" value="princesa" /><span>Princesa</span></label>
+          </fieldset>
+          <fieldset class="opcoes">
+            <legend>Tamanho da pedra</legend>
+            <label><input type="radio" name="quilate" value="0.5" /><span>0,5 ct</span></label>
+            <label><input type="radio" name="quilate" value="1.0" checked /><span>1 ct</span></label>
+            <label><input type="radio" name="quilate" value="1.5" /><span>1,5 ct</span></label>
+          </fieldset>
+        </div>
+
+        <div class="opcoes-par">
+          <fieldset class="opcoes">
+            <legend>Metal</legend>
+            <label><input type="radio" name="metal" value="branco" checked /><span><i class="amostra m-branco"></i>Branco</span></label>
+            <label><input type="radio" name="metal" value="amarelo" /><span><i class="amostra m-amarelo"></i>Amarelo</span></label>
+            <label><input type="radio" name="metal" value="rose" /><span><i class="amostra m-rose"></i>Rosé</span></label>
+          </fieldset>
+          <fieldset class="opcoes">
+            <legend>Acabamento</legend>
+            <label><input type="radio" name="acabamento" value="polido" checked /><span>Polido</span></label>
+            <label><input type="radio" name="acabamento" value="escovado" /><span>Escovado</span></label>
+          </fieldset>
+        </div>
 
         <fieldset class="opcoes">
           <legend>Pedra</legend>
@@ -158,9 +245,23 @@
           <label><input type="radio" name="pedra" value="esmeralda" /><span><i class="amostra p-esmeralda"></i>Esmeralda</span></label>
           <label><input type="radio" name="pedra" value="safira" /><span><i class="amostra p-safira"></i>Safira</span></label>
           <label><input type="radio" name="pedra" value="rubi" /><span><i class="amostra p-rubi"></i>Rubi</span></label>
+          <label><input type="radio" name="pedra" value="aguamarinha" /><span><i class="amostra p-aguamarinha"></i>Água-marinha</span></label>
+          <label><input type="radio" name="pedra" value="ametista" /><span><i class="amostra p-ametista"></i>Ametista</span></label>
+          <label><input type="radio" name="pedra" value="morganita" /><span><i class="amostra p-morganita"></i>Morganita</span></label>
         </fieldset>
 
-        <p class="resumo" aria-live="polite"><span class="js-resumo">Solitário em ouro branco 18k com diamante.</span></p>
+        <div class="opcoes-par campos">
+          <label class="campo">
+            <span>Aro</span>
+            <select name="aro" class="js-aro"></select>
+          </label>
+          <label class="campo campo-largo">
+            <span>Gravação interna</span>
+            <input type="text" name="gravacao" maxlength="24" placeholder="um nome ou uma data" autocomplete="off" />
+          </label>
+        </div>
+
+        <p class="resumo" aria-live="polite"><span class="js-resumo">Solitário 4 garras em ouro branco 18k com diamante.</span></p>
         <a class="botao js-zap" href="https://wa.me/" target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a>
         <p class="nota">Abre o WhatsApp com a mensagem pronta. A peça é feita sob medida em cerca de 30 dias.</p>
       </form>
@@ -168,7 +269,7 @@
 
     <section id="visita" class="visita" aria-labelledby="visita-titulo">
       <div class="visita-texto">
-        <p class="eyebrow">VIII · visita</p>
+        <p class="eyebrow">IX · visita</p>
         <h2 id="visita-titulo">A bancada fica à vista.</h2>
         <p>O ateliê é pequeno e a porta é de vidro. Dá para ver a pedra girando no disco enquanto a gente conversa sobre a sua.</p>
         <dl class="ficha">

@@ -77,31 +77,50 @@ const fontes = Promise.race([
 
 // ---------- configurador (estado da escolha) ----------
 const NOMES = {
-  modelo: { solitario: 'Solitário', tres: 'Três pedras', aparador: 'Solitário com aparador' },
+  modelo: { solitario: 'Solitário 4 garras', seis: 'Solitário 6 garras', halo: 'Halo', meia: 'Meia aliança', aparador: 'Solitário com aparador' },
   metal: { branco: 'ouro branco 18k', amarelo: 'ouro amarelo 18k', rose: 'ouro rosé 18k' },
-  pedra: { diamante: 'diamante', esmeralda: 'esmeralda', safira: 'safira', rubi: 'rubi' },
+  pedra: { diamante: 'diamante', esmeralda: 'esmeralda', safira: 'safira', rubi: 'rubi', aguamarinha: 'água-marinha', ametista: 'ametista', morganita: 'morganita' },
+  lapidacao: { redonda: 'redonda', oval: 'oval', princesa: 'princesa' },
+  quilate: { '0.5': '0,5 ct', '1.0': '1 ct', '1.5': '1,5 ct' },
 };
-const escolha = { modelo: 'solitario', metal: 'branco', pedra: 'diamante' };
+const escolha = { modelo: 'solitario', metal: 'branco', pedra: 'diamante', lapidacao: 'redonda', quilate: '1.0', acabamento: 'polido', aro: '16', gravacao: '' };
 const zap = (txt) => `https://wa.me/?text=${encodeURIComponent(txt)}`;
+// numeração brasileira de aro
+const selAro = $('.js-aro');
+for (let n = 10; n <= 30; n++) selAro.add(new Option(`nº ${n}`, String(n), n === 16, n === 16));
 function atualizarEscolha() {
-  const frase = `${NOMES.modelo[escolha.modelo]} em ${NOMES.metal[escolha.metal]} com ${NOMES.pedra[escolha.pedra]}.`;
+  const e = escolha;
+  const princesa6 = e.modelo === 'seis' && e.lapidacao === 'princesa';
+  const modelo = princesa6 ? 'Solitário 4 garras (a princesa pede garras nos cantos)' : NOMES.modelo[e.modelo];
+  const frase = `${modelo} em ${NOMES.metal[e.metal]}${e.acabamento === 'escovado' ? ' escovado' : ''}, ${NOMES.pedra[e.pedra]} ${NOMES.lapidacao[e.lapidacao]} de ${NOMES.quilate[e.quilate]}.`;
   $('.js-resumo').textContent = frase;
-  $('.js-zap').href = zap(`Olá, Talhe! Montei um anel no site e quero um orçamento: ${frase}`);
-  pedra?.configurar({ metal: escolha.metal, pedra: escolha.pedra });
-  // o contador do engaste também fala do metal escolhido
-  ultimoTxt = '';
+  const extra = [`Aro nº ${e.aro}.`, e.gravacao.trim() ? `Gravação: "${e.gravacao.trim()}".` : ''].filter(Boolean).join(' ');
+  $('.js-zap').href = zap(`Olá, Talhe! Montei um anel no site e quero um orçamento: ${frase} ${extra}`);
+  zonaCfg = null;   // força reaplicar no próximo aplicar()
   aplicar();
 }
-$('.monte-painel').addEventListener('change', (e) => {
+// a escolha do visitante só vale do configurador para baixo; antes disso o anel é o da bancada
+const PADRAO = { metal: 'branco', pedra: 'diamante', lapidacao: 'redonda', quilate: '1.0', acabamento: 'polido' };
+let zonaCfg = null;
+function configurarPorZona(z) {
+  const minha = z === 'monte' || z === 'visita';
+  if (zonaCfg === minha) return;
+  zonaCfg = minha;
+  const e = minha ? escolha : PADRAO;
+  pedra?.configurar({ metal: e.metal, pedra: e.pedra, lapidacao: e.lapidacao, quilate: e.quilate, acabamento: e.acabamento });
+}
+const lerCampo = (e) => {
   if (!e.target.name) return;
   escolha[e.target.name] = e.target.value;
   atualizarEscolha();
-});
+};
+$('.monte-painel').addEventListener('change', lerCampo);
+$('.monte-painel').addEventListener('input', (e) => { if (e.target.name === 'gravacao') lerCampo(e); });
 $('.js-zap-visita').href = zap('Olá, Talhe! Quero marcar uma visita ao ateliê.');
 
 // ---------- jornada: progresso 0..1 -> pedra + textos ----------
-// a lapidação (I a IV) ocupa os primeiros 74% da jornada; o engaste (V), o resto
-const K = 0.74;
+// a jornada é a lapidação (I a IV); os 4 Cs e o engaste têm seções próprias
+const K = 1;
 const k = (v) => v * K;
 const BATIDAS = [
   ['.b-intro', -1, 0, k(0.08), k(0.12)],
@@ -109,9 +128,9 @@ const BATIDAS = [
   ['.b-mesa', k(0.31), k(0.335), k(0.39), k(0.41)],
   ['.b-coroa', k(0.415), k(0.435), k(0.52), k(0.54)],
   ['.b-pavilhao', k(0.545), k(0.565), k(0.64), k(0.665)],
-  ['.b-polimento', k(0.69), k(0.73), 0.735, 0.76],
-  ['.b-engaste', 0.775, 0.81, 2, 3],
+  ['.b-polimento', k(0.69), k(0.73), 2, 3],
 ].map(([s, a, b, c, d]) => ({ el: $(s), a, b, c, d, vis: null }));
+const ENGASTE = { el: $('.b-engaste'), vis: null };
 
 const facetDe = (p) => chaves(p, [[0.32, 0], [0.39, 1], [0.425, 1], [0.525, 33], [0.555, 33], [0.655, 57]]);
 
@@ -150,44 +169,119 @@ function estadoJornada(p) {
     x: cel ? 0 : chaves(pS, [[0.1, 1.25], [0.3, 1.05], [0.66, 1.0], [0.76, 0.35]]),
     y: cel ? yCel : chaves(pS, [[0.66, 0.05], [0.76, 0.12]]),
     escala: cel ? chaves(pS, [[0.1, escB], [0.3, escB * 1.25], [0.7, escB * 1.25], [0.8, escP]]) : chaves(pS, [[0.1, 1.0], [0.3, 1.18], [0.68, 1.18], [0.8, 1.42]]),
-    anel: 0, abre: 1, tres: 0, apar: 0, luzParede: 1,
+    anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 1,
+    ...CS_IDEAL,
   };
-  // V · engaste: a pedra recua para a pose do anel, o aro sobe e as garras fecham
-  const sobe = suave(faixa(p, 0.755, 0.84));
-  if (sobe > 0 && pedra) {
-    const A = poseAnel(pedra);
-    e.x += (A.x - e.x) * sobe;
-    e.y += (A.y - e.y) * sobe;
-    e.escala += (A.escala - e.escala) * sobe;
-    e.inclina += (0.3 - e.inclina) * sobe;
-    e.giroVel += (0.14 - e.giroVel) * sobe;
-    e.anel = faixa(p, 0.77, 0.86);
-    e.abre = 1 - faixa(p, 0.87, 0.96);
-    e.luzParede = 1 - 0.35 * sobe;
-  }
   return e;
+}
+
+// ---------- V · os 4 Cs ----------
+const CS_IDEAL = { amarelo: 0, incl: 0, ct4: 1, pav: 1, lupa: 0 };
+const CS = ['cor', 'pureza', 'quilate', 'corte'];
+const csValor = { cor: 0, pureza: 0, quilate: 0.34, corte: 0 };
+const csMexido = { cor: false, pureza: false, quilate: false, corte: false };
+const CORES = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+const PUREZAS = ['IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1'];
+const ctDe = (v) => 0.5 + 1.5 * v;
+const notaCs = {
+  cor: (v) => { const i = Math.round(v * 7); return `${CORES[i]} · ${i < 2 ? 'incolor' : i < 4 ? 'quase incolor' : i < 6 ? 'leve tom' : 'amarelada'}`; },
+  pureza: (v) => { const i = Math.round(v * 7); return `${PUREZAS[i]} · ${i === 0 ? 'sem marcas na lupa' : i < 3 ? 'marcas difíceis de achar' : i < 5 ? 'marcas pequenas' : i < 7 ? 'marcas visíveis na lupa' : 'marcas a olho nu'}`; },
+  quilate: (v) => { const ct = ctDe(v); return `${ct.toFixed(2).replace('.', ',')} ct · ${(6.5 * Math.cbrt(ct / 1.02)).toFixed(1).replace('.', ',')} mm`; },
+  corte: (v) => (v < -0.25 ? 'raso · a luz vaza pelo fundo' : v > 0.25 ? 'fundo · a luz escapa pelos lados' : 'excelente · a luz volta pela mesa'),
+};
+const elsPasso = $$('.c-passo').map((el, i) => ({ el, i, vis: null }));
+const elsRange = Object.fromEntries($$('.js-c').map((el) => [el.dataset.c, el]));
+const elsNota = Object.fromEntries($$('.js-nota').map((el) => [el.dataset.c, el]));
+let passoCs = -1;
+// sem mexer na régua, a rolagem demonstra sozinha: vai ao pior e volta ao ideal
+const autoCs = {
+  cor: (t) => Math.sin(Math.PI * t),
+  pureza: (t) => Math.sin(Math.PI * t),
+  quilate: (t) => 0.34 + 0.66 * Math.sin(Math.PI * t),
+  corte: (t) => Math.sin(2 * Math.PI * t) * 0.9,
+};
+function passosCs(pcs) {
+  const cel = mmCel.matches;
+  const n = Math.min(3, Math.floor(pcs * 4));
+  elsPasso.forEach((b) => {
+    const a = b.i / 4, z = (b.i + 1) / 4;
+    const ent = b.i === 0 ? 1 : faixa(pcs, a, a + 0.04);
+    const sai = b.i === 3 ? 0 : faixa(pcs, z - 0.04, z);
+    mostra(b, ent * (1 - sai), (1 - ent) * 30 - sai * 30, cel ? '0px' : '-20%');
+  });
+  passoCs = n;
+  const c = CS[n];
+  const t = clamp01((pcs - n / 4) / 0.25);
+  if (!csMexido[c]) {
+    csValor[c] = autoCs[c](clamp01((t - 0.12) / 0.76));
+    elsRange[c].value = csValor[c];
+  }
+  elsNota[c].textContent = notaCs[c](csValor[c]);
+}
+CS.forEach((c) => {
+  elsRange[c].addEventListener('input', () => { csMexido[c] = true; csValor[c] = +elsRange[c].value; aplicar(); });
+});
+function estadoCs() {
+  const cel = mmCel.matches;
+  const H = pedra.meiaAltura(), W = pedra.meiaLargura();
+  const c = CS[Math.max(0, passoCs)], v = csValor[c];
+  const e = {
+    desbaste: 1, facet: 57, polish: 1, anel: 0, abre: 1, halo: 0, meia: 0, apar: 0, seis: 0, luzParede: 0.55,
+    x: cel ? 0 : W * 0.3, y: cel ? H * (1 - 2 * 0.36) : 0.05,
+    escala: cel ? Math.min(1.0, (0.28 * 2 * H) / 2.05) : 1.08,
+    inclina: 1.0, giroVel: 0.04,
+    ...CS_IDEAL, lupa: 1,
+    lupaR: cel ? Math.min(innerWidth * 0.2, 90) : Math.min(innerWidth, innerHeight) * 0.15,
+  };
+  if (c === 'cor') e.amarelo = v;
+  if (c === 'pureza') e.incl = v;
+  if (c === 'quilate') e.ct4 = Math.cbrt(ctDe(v) / 1.02);
+  if (c === 'corte') e.pav = v >= 0 ? 1 + 0.75 * v : 1 + 0.55 * v;
+  return e;
+}
+
+// ---------- VI · engaste: a pedra recua para a pose do anel, o aro sobe e as garras fecham ----------
+function estadoEngaste(pe) {
+  const cel = mmCel.matches;
+  const H = pedra.meiaAltura(), W = pedra.meiaLargura();
+  const A = poseAnel(pedra);
+  const de = { x: cel ? 0 : W * 0.3, y: cel ? H * (1 - 2 * 0.36) : 0.05, escala: cel ? Math.min(1.0, (0.28 * 2 * H) / 2.05) : 1.08, inclina: 1.0 };
+  const s = suave(faixa(pe, 0, 0.35));
+  return {
+    desbaste: 1, facet: 57, polish: 1, halo: 0, meia: 0, apar: 0, seis: 0, ...CS_IDEAL,
+    x: de.x + (A.x - de.x) * s, y: de.y + (A.y - de.y) * s, escala: de.escala + (A.escala - de.escala) * s,
+    inclina: de.inclina + (0.3 - de.inclina) * s, giroVel: 0.05 + 0.09 * s,
+    anel: faixa(pe, 0.08, 0.42), abre: 1 - faixa(pe, 0.48, 0.82), luzParede: 0.55,
+  };
+}
+const elGarras = $('.js-garras');
+function textoEngaste(pe) {
+  const ent = faixa(pe, 0.04, 0.14);
+  mostra(ENGASTE, ent, (1 - ent) * 40, mmCel.matches ? '0px' : '-50%');
+  const g = String(Math.round(4 * faixa(pe, 0.48, 0.82)));
+  if (elGarras.textContent !== g) elGarras.textContent = g;
 }
 
 function estadoColecao(pc) {
   const A = poseAnel(pedra, { cel: [0.44, 0.38] });
-  const tres = chaves(pc, [[0.28, 0], [0.38, 1], [0.6, 1], [0.7, 0]]);
+  const halo = chaves(pc, [[0.28, 0], [0.38, 1], [0.6, 1], [0.7, 0]]);
   const apar = chaves(pc, [[0.62, 0], [0.74, 1]]);
   return {
-    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, tres, apar, luzParede: 0.6,
+    desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, halo, meia: 0, seis: 0, apar, luzParede: 0.6, ...CS_IDEAL,
     x: A.x, y: A.y, escala: A.escala,
     inclina: 0.3 + 0.12 * apar, giroVel: 0.16,
   };
 }
-const MODELO = { solitario: [0, 0], tres: [1, 0], aparador: [0, 1] };
+// modelo escolhido -> peças do anel ligadas
+const pecasDo = (m) => ({ halo: +(m === 'halo'), meia: +(m === 'meia'), apar: +(m === 'aparador'), seis: +(m === 'seis') });
 function estadoMonte() {
-  const A = poseAnel(pedra, { lado: 0.3, escalaMax: 0.6, alturaUtil: 0.82, cel: [0.255, 0.32] });
-  const [tres, apar] = MODELO[escolha.modelo];
-  return { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, tres, apar, luzParede: 0.5, x: A.x, y: A.y, escala: A.escala, inclina: 0.32 + 0.1 * apar, giroVel: 0.22 };
+  const A = poseAnel(pedra, { lado: 0.32, escalaMax: 0.6, alturaUtil: 0.82, cel: [0.235, 0.3] });
+  const p = pecasDo(escolha.modelo);
+  return { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, ...p, ...CS_IDEAL, luzParede: 0.5, x: A.x, y: A.y, escala: A.escala, inclina: 0.32 + 0.1 * p.apar, giroVel: 0.22 };
 }
 function estadoVisita() {
   const A = poseAnel(pedra, { lado: 0.3, escalaMax: 0.46, alturaUtil: 0.66, cel: [0.27, 0.34] });
-  const [tres, apar] = MODELO[escolha.modelo];
-  return { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, tres, apar, luzParede: 0.75, x: A.x, y: A.y, escala: A.escala, inclina: 0.26, giroVel: 0.12 };
+  return { desbaste: 1, facet: 57, polish: 1, anel: 1, abre: 0, ...pecasDo(escolha.modelo), ...CS_IDEAL, luzParede: 0.75, x: A.x, y: A.y, escala: A.escala, inclina: 0.26, giroVel: 0.12 };
 }
 
 // ---------- textos ----------
@@ -207,13 +301,7 @@ function textosContador(p) {
   } else if (pS < 0.68) {
     nome = n === 0 ? 'marcando a mesa' : `faceta ${String(n).padStart(2, '0')} · ${nomes[n - 1] || ''}`;
     medida = pS < 0.41 ? 'mesa 56% do diâmetro' : pS < 0.545 ? 'ângulo da coroa 34,5°' : 'ângulo do pavilhão 40,8°';
-  } else if (p < 0.77) { nome = 'polimento'; medida = '1,02 ct · dispersão 0,044'; }
-  else {
-    n = Math.round(4 * faixa(p, 0.87, 0.96));
-    de = ' de 4 garras';
-    nome = 'engaste';
-    medida = `aro em ${NOMES.metal[escolha.metal]}`;
-  }
+  } else { nome = 'polimento'; medida = '1,02 ct · dispersão 0,044'; }
   const txt = n + de + nome + medida;
   if (txt === ultimoTxt) return;
   ultimoTxt = txt;
@@ -221,7 +309,7 @@ function textosContador(p) {
   elDe.textContent = de;
   elNome.textContent = nome;
   elMedida.textContent = medida;
-  const etapa = pS < 0.12 ? 0 : pS < 0.31 ? 1 : pS < 0.68 ? 2 : p < 0.77 ? 3 : 4;
+  const etapa = pS < 0.12 ? 0 : pS < 0.31 ? 1 : pS < 0.68 ? 2 : 3;
   trilho.forEach((li, i) => li.classList.toggle('ativa', i === etapa));
 }
 
@@ -261,26 +349,45 @@ function pecas(pc) {
 
 // ---------- orquestra: qual seção manda na cena ----------
 let pedra = null;
-let pJ = 0, pC = 0;
-const secoes = { colecao: $('#colecao'), monte: $('#monte'), visita: $('#visita') };
+let pJ = 0, pC = 0, pCs = 0, pE = 0;
+const secoes = { cs: $('#quatro-cs'), engaste: $('#engaste'), colecao: $('#colecao'), monte: $('#monte'), visita: $('#visita') };
 function zona() {
   const meio = innerHeight * 0.5;
-  if (secoes.visita.getBoundingClientRect().top < meio) return 'visita';
-  if (secoes.monte.getBoundingClientRect().top < meio) return 'monte';
-  if (secoes.colecao.getBoundingClientRect().top < meio * 1.6) return 'colecao';
+  const topo = (s) => secoes[s].getBoundingClientRect().top;
+  if (topo('visita') < meio) return 'visita';
+  if (topo('monte') < meio) return 'monte';
+  if (topo('colecao') < meio * 1.6) return 'colecao';
+  if (topo('engaste') < meio * 1.6) return 'engaste';
+  if (topo('cs') < meio * 1.6) return 'cs';
   return 'jornada';
 }
+// lupa: segue o ponteiro; sem ponteiro, fica em cima da pedra
+const ponteiro = { x: 0, y: 0, ativo: false };
+let zonaAtual = 'jornada';
 function aplicar() {
   batidas(pJ);
   textosContador(pJ);
+  passosCs(pCs);
+  textoEngaste(pE);
   pecas(pC);
   if (!pedra) return;
   const z = zona();
-  const e = z === 'jornada' ? estadoJornada(pJ) : z === 'colecao' ? estadoColecao(pC) : z === 'monte' ? estadoMonte() : estadoVisita();
+  zonaAtual = z;
+  configurarPorZona(z);
+  const e = z === 'jornada' ? estadoJornada(pJ) : z === 'cs' ? estadoCs() : z === 'engaste' ? estadoEngaste(pE)
+    : z === 'colecao' ? estadoColecao(pC) : z === 'monte' ? estadoMonte() : estadoVisita();
+  if (z === 'cs') {
+    // sem ponteiro, a lupa fica sobre a coroa (onde tem mais brilho), não no centro liso da mesa
+    const c = pedra.centroTela();
+    const p = ponteiro.ativo ? ponteiro : { x: c.x + e.lupaR * 0.9, y: c.y - e.lupaR * 0.55 };
+    e.lupaX = p.x; e.lupaY = p.y;
+  }
   pedra.definir(e);
 }
 
 ScrollTrigger.create({ trigger: '.jornada', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pJ = s.progress; aplicar(); } });
+ScrollTrigger.create({ trigger: '.cs', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pCs = s.progress; aplicar(); } });
+ScrollTrigger.create({ trigger: '.engaste', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pE = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.colecao', start: 'top top', end: 'bottom bottom', onUpdate: (s) => { pC = s.progress; aplicar(); } });
 ScrollTrigger.create({ trigger: '.monte', start: 'top bottom', end: 'bottom top', onUpdate: aplicar });
 ScrollTrigger.create({ trigger: '.visita', start: 'top bottom', end: 'bottom top', onUpdate: aplicar });
@@ -290,22 +397,34 @@ mmCel.addEventListener('change', aplicar);
 const luz = { x: 0, y: 0 };
 if (toque) {
   $('.js-dica-luz').textContent = 'arraste para girar a luz';
+  $('.js-dica-lupa').textContent = 'toque e arraste na pedra para mover a lupa';
   let x0 = null, base = 0;
   const alvoToque = document.body;
-  alvoToque.addEventListener('pointerdown', (e) => { if (e.target.closest('a, button, label, input')) return; x0 = e.clientX; base = luz.x; });
+  // nos 4 Cs o dedo leva a lupa (um pouco acima do dedo, para não tampar); no resto, gira a luz
+  const lupaNoDedo = (e) => { ponteiro.x = e.clientX; ponteiro.y = e.clientY - 70; ponteiro.ativo = true; aplicar(); };
+  alvoToque.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('a, button, label, input, select')) return;
+    if (zonaAtual === 'cs') { lupaNoDedo(e); return; }
+    x0 = e.clientX; base = luz.x;
+  });
   alvoToque.addEventListener('pointermove', (e) => {
+    if (ponteiro.ativo && zonaAtual === 'cs') { lupaNoDedo(e); return; }
     if (x0 === null) return;
     luz.x = base + ((e.clientX - x0) / innerWidth) * 2.4;
     pedra?.definir({ luzX: luz.x });
   });
-  const solta = () => { x0 = null; };
+  const solta = () => { x0 = null; if (ponteiro.ativo) { ponteiro.ativo = false; aplicar(); } };
   alvoToque.addEventListener('pointerup', solta);
   alvoToque.addEventListener('pointercancel', solta);
 } else {
   addEventListener('pointermove', (e) => {
-    const f = 0.25 + 0.75 * (zona() === 'jornada' ? faixa(pJ, k(0.66), k(0.8)) : 1);
+    const f = 0.25 + 0.75 * (zonaAtual === 'jornada' ? faixa(pJ, k(0.66), k(0.8)) : 1);
     luz.x = ((e.clientX / innerWidth) - 0.5) * 2 * f;
     luz.y = ((e.clientY / innerHeight) - 0.5) * 2 * f;
+    // nos 4 Cs a lupa segue o mouse (só fora do texto da esquerda)
+    ponteiro.x = e.clientX; ponteiro.y = e.clientY;
+    ponteiro.ativo = e.clientX > innerWidth * 0.42;
+    if (zonaAtual === 'cs') { aplicar(); pedra?.definir({ luzX: luz.x * 0.3, luzY: luz.y * 0.3 }); return; }
     pedra?.definir({ luzX: luz.x, luzY: luz.y });
   }, { passive: true });
 }
@@ -346,4 +465,6 @@ carga(5);
     document.body.classList.add('sem-webgl');
   }
   abrir();
+  // compila a versão da lupa em segundo plano, com o site já aberto
+  if (pedra) setTimeout(() => pedra.aquecerLupa().catch(() => {}), 1200);
 })();
