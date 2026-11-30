@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Talhe | Ateliê de lapidação e joias</title>
+  <meta name="description" content="Talhe é um ateliê de lapidação e joias. A pedra chega bruta e sai brilhante, cortada faceta por faceta na bancada, e vira o anel que você monta com a gente." />
+  <meta property="og:title" content="Talhe | Toda joia começa sem brilho." />
+  <meta property="og:description" content="Lapidação faceta por faceta e anéis montados sob encomenda." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#e2ddd4" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23e2ddd4'/%3E%3Cpath d='M9 16 15 9h10l6 7-11 15z' fill='none' stroke='%23a4471f' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M9 16h22' stroke='%23a4471f' stroke-width='2.6'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- Conceito: "a pedra é lapidada enquanto você rola e termina no anel que você monta".
+       Papel mineral cinza-pedra, grafite quente e um cobre oxidado; Instrument Serif + Geologica + Azeret Mono.
+       Assinatura: o fogo do brilhante, que também se espalha na parede. -->
+  <div id="loader" aria-hidden="true">
+    <p class="loader-marca">Talhe</p>
+    <p class="loader-txt">separando a pedra <span class="js-carga">0</span>%</p>
+    <span class="loader-risco"><i></i></span>
+  </div>
+
+  <a class="pular" href="#colecao">Pular a lapidação</a>
+
+  <header class="topo">
+    <a href="#inicio" class="topo-marca" aria-label="Talhe, voltar ao início">Talhe</a>
+    <p class="topo-mono">ateliê de lapidação</p>
+    <nav class="topo-nav" aria-label="Seções">
+      <a href="#colecao">Coleção</a>
+      <a href="#visita">Visita</a>
+    </nav>
+    <a class="topo-zap" href="#monte">Monte o seu</a>
+  </header>
+
+  <!-- a pedra (e depois o anel) fica fixa atrás de tudo: nunca some -->
+  <div id="cena" class="cena" aria-hidden="true"></div>
+  <div class="fallback" aria-hidden="true"></div>
+
+  <main id="inicio">
+    <section class="jornada" aria-label="A lapidação de uma pedra, da bruta ao anel">
+      <div class="palco">
+        <div class="veu" aria-hidden="true"></div>
+
+        <ol class="trilho" aria-hidden="true">
+          <li><b>I</b><span>bruta</span></li>
+          <li><b>II</b><span>desbaste</span></li>
+          <li><b>III</b><span>facetas</span></li>
+          <li><b>IV</b><span>polimento</span></li>
+          <li><b>V</b><span>engaste</span></li>
+        </ol>
+
+        <div class="contador" aria-live="off">
+          <p class="contador-num"><span class="js-n">0</span><small class="js-de"> de 57 facetas</small></p>
+          <p class="contador-nome js-nome">pedra bruta</p>
+          <p class="contador-medida js-medida">2,10 ct · sem corte</p>
+        </div>
+
+        <div class="batida b-intro">
+          <p class="eyebrow">Talhe · ateliê de lapidação e joias</p>
+          <h1 class="titulo-hero"><span class="linha"><span>Toda joia</span></span><span class="linha"><span>começa sem brilho.</span></span></h1>
+          <p class="sub">A pedra chega assim: fosca, cinza, parecendo seixo de rio. Role a página e acompanhe o que acontece na nossa bancada, faceta por faceta.</p>
+          <p class="dica"><span class="dica-seta" aria-hidden="true"></span>role para lapidar</p>
+        </div>
+
+        <div class="batida b-desbaste">
+          <p class="num">II · desbaste</p>
+          <h2>Primeiro, tirar o que sobra.</h2>
+          <p>O desbaste gira a pedra contra outra pedra até aparecer o contorno redondo. Aqui vai embora mais da metade do peso, e é assim mesmo: o brilho mora no que fica.</p>
+        </div>
+
+        <div class="batida b-mesa">
+          <p class="num">III · mesa</p>
+          <h2>Uma janela no topo.</h2>
+          <p>A primeira faceta é a mesa, plana e larga. É por ela que a luz entra e é nela que você vai olhar.</p>
+        </div>
+
+        <div class="batida b-coroa">
+          <p class="num">III · coroa</p>
+          <h2>Trinta e três cortes em cima.</h2>
+          <p>Bezéis, estrelas e meias da cinta. Cada ângulo da coroa abre a luz em leque antes de ela descer.</p>
+        </div>
+
+        <div class="batida b-pavilhao">
+          <p class="num">III · pavilhão</p>
+          <h2>Vinte e quatro embaixo.</h2>
+          <p>O fundo em ponta trabalha como espelho: com o ângulo certo, a luz bate, volta e sobe, em vez de escapar por baixo.</p>
+        </div>
+
+        <div class="batida b-polimento">
+          <p class="num">IV · polimento</p>
+          <h2>Por fim, o espelho.</h2>
+          <p>No disco de ferro com pó de diamante, cada faceta perde o fosco. É agora que aparece o fogo: a luz branca se abre em cor e respinga na parede.</p>
+          <p class="dica dica-luz"><span class="js-dica-luz">mova o mouse para girar a luz</span></p>
+        </div>
+
+        <div class="batida b-engaste">
+          <p class="num">V · engaste</p>
+          <h2>Quatro garras, nenhuma cola.</h2>
+          <p>O aro sobe até a pedra e as garras dobram uma a uma sobre a coroa. Seguram firme e quase não aparecem, porque quem tem que brilhar é ela.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="colecao" class="colecao" aria-labelledby="colecao-titulo">
+      <div class="colecao-palco">
+        <div class="veu" aria-hidden="true"></div>
+        <header class="colecao-topo">
+          <p class="eyebrow">VI · coleção</p>
+          <h2 id="colecao-titulo" class="colecao-titulo">Três anéis, uma bancada.</h2>
+        </header>
+        <ol class="pecas">
+          <li class="peca" data-peca="0">
+            <p class="peca-num">01 / 03 · solitário</p>
+            <h3>Ponto</h3>
+            <p>Uma pedra, quatro garras e mais nada. Para quem acha que a frase curta é a que fica.</p>
+            <p class="peca-ficha">diamante 1,02 ct · aro de 2,2 mm · sob encomenda</p>
+          </li>
+          <li class="peca" data-peca="1">
+            <p class="peca-num">02 / 03 · três pedras</p>
+            <h3>Trio</h3>
+            <p>A pedra do meio é a da bancada. As duas do lado, de 0,30 ct, foram cortadas na mesma semana para conversar com ela.</p>
+            <p class="peca-ficha">1,02 ct + 2 × 0,30 ct · garras em par</p>
+          </li>
+          <li class="peca" data-peca="2">
+            <p class="peca-num">03 / 03 · aparador</p>
+            <h3>Cinta</h3>
+            <p>Nove pedrinhas em trilho, feitas para dormir encostadas no solitário. Também sai sozinho, se o dia pedir.</p>
+            <p class="peca-ficha">9 × 0,02 ct · trilho fechado · aro de 1,4 mm</p>
+          </li>
+        </ol>
+        <p class="pecas-marcador" aria-hidden="true"><span class="js-peca-n">01</span> / 03</p>
+      </div>
+    </section>
+
+    <section id="monte" class="monte" aria-labelledby="monte-titulo">
+      <form class="monte-painel" onsubmit="return false">
+        <p class="eyebrow">VII · monte o seu</p>
+        <h2 id="monte-titulo">Agora a escolha é sua.</h2>
+
+        <fieldset class="opcoes">
+          <legend>Modelo</legend>
+          <label><input type="radio" name="modelo" value="solitario" checked /><span>Solitário</span></label>
+          <label><input type="radio" name="modelo" value="tres" /><span>Três pedras</span></label>
+          <label><input type="radio" name="modelo" value="aparador" /><span>Com aparador</span></label>
+        </fieldset>
+
+        <fieldset class="opcoes">
+          <legend>Metal</legend>
+          <label><input type="radio" name="metal" value="branco" checked /><span><i class="amostra m-branco"></i>Ouro branco</span></label>
+          <label><input type="radio" name="metal" value="amarelo" /><span><i class="amostra m-amarelo"></i>Ouro amarelo</span></label>
+          <label><input type="radio" name="metal" value="rose" /><span><i class="amostra m-rose"></i>Ouro rosé</span></label>
+        </fieldset>
+
+        <fieldset class="opcoes">
+          <legend>Pedra</legend>
+          <label><input type="radio" name="pedra" value="diamante" checked /><span><i class="amostra p-diamante"></i>Diamante</span></label>
+          <label><input type="radio" name="pedra" value="esmeralda" /><span><i class="amostra p-esmeralda"></i>Esmeralda</span></label>
+          <label><input type="radio" name="pedra" value="safira" /><span><i class="amostra p-safira"></i>Safira</span></label>
+          <label><input type="radio" name="pedra" value="rubi" /><span><i class="amostra p-rubi"></i>Rubi</span></label>
+        </fieldset>
+
+        <p class="resumo" aria-live="polite"><span class="js-resumo">Solitário em ouro branco 18k com diamante.</span></p>
+        <a class="botao js-zap" href="https://wa.me/" target="_blank" rel="noopener">Pedir orçamento no WhatsApp</a>
+        <p class="nota">Abre o WhatsApp com a mensagem pronta. A peça é feita sob medida em cerca de 30 dias.</p>
+      </form>
+    </section>
+
+    <section id="visita" class="visita" aria-labelledby="visita-titulo">
+      <div class="visita-texto">
+        <p class="eyebrow">VIII · visita</p>
+        <h2 id="visita-titulo">A bancada fica à vista.</h2>
+        <p>O ateliê é pequeno e a porta é de vidro. Dá para ver a pedra girando no disco enquanto a gente conversa sobre a sua.</p>
+        <dl class="ficha">
+          <div><dt>Endereço</dt><dd>Travessa da Cinta, 57<br />Vila Lapa, cidade fictícia</dd></div>
+          <div><dt>Horário</dt><dd>terça a sábado, 10h às 19h<br />com hora marcada</dd></div>
+          <div><dt>Prazo</dt><dd>lapidação em 2 semanas<br />anel pronto em cerca de 30 dias</dd></div>
+        </dl>
+        <a class="botao botao-linha js-zap-visita" href="https://wa.me/" target="_blank" rel="noopener">Marcar uma visita</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p class="rodape-marca">Talhe</p>
+    <p>Ateliê de lapidação e joias. Toda joia começa sem brilho.</p>
+    <p class="rodape-mono">Marca fictícia, criada como peça de portfólio. Site por Allaska, 2026.</p>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
